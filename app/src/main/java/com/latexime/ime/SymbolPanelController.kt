@@ -78,6 +78,7 @@ class SymbolPanelController(
             onReturn()
         }
 
+        btnReturn.text = context.getString(R.string.symbol_return)
         updateLockState(locked)
         selectCategory(safeIndex, notifyListener = false)
     }

@@ -77,6 +77,50 @@ class LocaleHelperTest {
         }
     }
 
+    @Test
+    fun panelControllersApplyLocalizedStaticLabelsOnInit() {
+        val historyController = listOf(
+            File("src/main/java/com/latexime/ime/HistoryPanelController.kt"),
+            File("app/src/main/java/com/latexime/ime/HistoryPanelController.kt")
+        ).firstOrNull { it.isFile }
+        val symbolController = listOf(
+            File("src/main/java/com/latexime/ime/SymbolPanelController.kt"),
+            File("app/src/main/java/com/latexime/ime/SymbolPanelController.kt")
+        ).firstOrNull { it.isFile }
+
+        assertNotNull("缺少 HistoryPanelController.kt", historyController)
+        assertNotNull("缺少 SymbolPanelController.kt", symbolController)
+
+        val historyText = historyController!!.readText()
+        val bindStart = historyText.indexOf("fun bind(")
+        assertTrue("未找到 HistoryPanelController.bind", bindStart >= 0)
+        val bindEnd = historyText.indexOf("fun updateLockState(", bindStart)
+        assertTrue("未找到 HistoryPanelController.updateLockState", bindEnd > bindStart)
+        val bindBody = historyText.substring(bindStart, bindEnd)
+
+        assertTrue(
+            "HistoryPanelController.bind() 应调用 applyLocalizedTexts()",
+            bindBody.contains("applyLocalizedTexts()")
+        )
+        assertTrue(historyText.contains("R.string.history_filter_all"))
+        assertTrue(historyText.contains("R.string.history_filter_fav"))
+        assertTrue(historyText.contains("R.string.history_clear"))
+        assertTrue(historyText.contains("holder.btnStar.contentDescription"))
+        assertTrue(historyText.contains("holder.btnDelete.contentDescription"))
+
+        val symbolText = symbolController!!.readText()
+        val buildStart = symbolText.indexOf("fun build(")
+        assertTrue("未找到 SymbolPanelController.build", buildStart >= 0)
+        val buildEnd = symbolText.indexOf("fun selectCategory(", buildStart)
+        assertTrue("未找到 SymbolPanelController.selectCategory", buildEnd > buildStart)
+        val buildBody = symbolText.substring(buildStart, buildEnd)
+
+        assertTrue(
+            "SymbolPanelController.build() 应设置 btnReturn 本地化文本",
+            buildBody.contains("btnReturn.text = context.getString(R.string.symbol_return)")
+        )
+    }
+
     private fun parseStrings(file: File): Map<String, String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val nodes = doc.getElementsByTagName("string")

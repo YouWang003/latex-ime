@@ -135,7 +135,7 @@ class FormulaExporter {
             }
             val chooser = Intent.createChooser(
                 sendIntent,
-                context.getString(R.string.btn_share)
+                LocaleHelper.wrapContext(context).getString(R.string.btn_share)
             ).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

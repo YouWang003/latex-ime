@@ -63,6 +63,7 @@ class HistoryPanelController(
             onHaptic()
             onToggleLock()
         }
+        applyLocalizedTexts()
         updateLockState(locked)
         refresh(resetScroll = true)
     }
@@ -92,11 +93,15 @@ class HistoryPanelController(
 
     fun updateLocale(localizedContext: Context, locked: Boolean) {
         context = localizedContext
+        applyLocalizedTexts()
+        updateLockState(locked)
+        refresh(resetScroll = false)
+    }
+
+    private fun applyLocalizedTexts() {
         btnAll.text = context.getString(R.string.history_filter_all)
         btnFav.text = context.getString(R.string.history_filter_fav)
         btnClear.text = context.getString(R.string.history_clear)
-        updateLockState(locked)
-        refresh(resetScroll = false)
     }
 
     fun refresh(resetScroll: Boolean = false) {
@@ -201,6 +206,8 @@ class HistoryPanelController(
             holder.btnStar.setImageResource(
                 if (isFav) R.drawable.ic_star_filled else R.drawable.ic_star_outline
             )
+            holder.btnStar.contentDescription = context.getString(R.string.history_filter_fav)
+            holder.btnDelete.contentDescription = context.getString(R.string.btn_clear)
             holder.btnStar.setColorFilter(
                 color(if (isFav) R.color.accent else R.color.hint_text)
             )

@@ -166,17 +166,7 @@ class LaTeXImeService : InputMethodService() {
         window?.window?.apply {
             setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
         }
-        val langKey = currentLanguageKey()
-        if (langKey != lastLanguageTag) {
-            lastLanguageTag = langKey
-            uiContext = LocaleHelper.wrapContext(this)
-            renderer?.setEnglishUi(LocaleHelper.isEnglish(uiContext))
-            contextBarController?.updateLocale(uiContext)
-            hintBarController?.updateLocale(uiContext)
-            symbolController?.updateLocale(uiContext, panelState.symbolLocked)
-            historyController?.updateLocale(uiContext, panelState.historyLocked)
-            applyLocalizedTexts()
-        }
+        syncLocaleIfNeeded()
         renderer?.setDisplayMode(Prefs.displayModePreview(this))
         completionController?.dismiss()
         updateOutputButtonLabel()
@@ -215,6 +205,9 @@ class LaTeXImeService : InputMethodService() {
             savedHistoryFavOnly = historyController?.showFavoritesOnly ?: savedHistoryFavOnly
             setInputView(onCreateInputView())
             return
+        }
+        if (syncLocaleIfNeeded()) {
+            updateOutputButtonLabel()
         }
         applyTheme()
         refreshAll()
@@ -994,6 +987,20 @@ class LaTeXImeService : InputMethodService() {
         btnClear?.contentDescription = s(R.string.btn_clear)
         btnCloseCompletion?.contentDescription = s(R.string.btn_close_completion)
         applyModeUi(panelState.mode)
+    }
+
+    private fun syncLocaleIfNeeded(): Boolean {
+        val langKey = currentLanguageKey()
+        if (langKey == lastLanguageTag) return false
+        lastLanguageTag = langKey
+        uiContext = LocaleHelper.wrapContext(this)
+        renderer?.setEnglishUi(LocaleHelper.isEnglish(uiContext))
+        contextBarController?.updateLocale(uiContext)
+        hintBarController?.updateLocale(uiContext)
+        symbolController?.updateLocale(uiContext, panelState.symbolLocked)
+        historyController?.updateLocale(uiContext, panelState.historyLocked)
+        applyLocalizedTexts()
+        return true
     }
 
     private fun currentLanguageKey(): String {

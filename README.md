@@ -1,5 +1,11 @@
 # LaTeX 输入法
 
+**简体中文** | [English](README_EN.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-3482FF.svg)](LICENSE)
+![Platform: Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84.svg)
+![Offline: KaTeX 0.16.47](https://img.shields.io/badge/Offline-KaTeX%200.16.47-1B1C1E.svg)
+
 一款专为数学公式录入设计的离线 Android 输入法：输入 LaTeX 源码，实时渲染排版预览，支持一键发送源码或高清公式图片到当前应用。
 
 - **纯原生实现**：Kotlin 编写，零第三方运行时依赖

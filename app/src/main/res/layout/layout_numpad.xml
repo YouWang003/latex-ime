@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 专属九宫格数字与基础符号面板（4 行 × 6 列，固定高度零跳动） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/numpadPanel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 行 1：+  1  2  3  (  ) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="+" android:tag="i:+" app:subLabel="±" app:longInsert="\\pm " />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="1" android:tag="i:1" />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="2" android:tag="i:2" />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="3" android:tag="i:3" />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="(" android:tag="i:(" app:subLabel="{" app:longInsert="{" />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text=")" android:tag="i:)" app:subLabel="}" app:longInsert="}" />
+    </LinearLayout>
+
+    <!-- 行 2：-  4  5  6  [  ] -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="-" android:tag="i:-" app:subLabel="·" app:longInsert="\\cdot " />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="4" android:tag="i:4" />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="5" android:tag="i:5" />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="6" android:tag="i:6" />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="[" android:tag="i:[" app:subLabel="|" app:longInsert="|" />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="]" android:tag="i:]" app:subLabel="%" app:longInsert="\\%" />
+    </LinearLayout>
+
+    <!-- 行 3：×  7  8  9  <  > -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="×" android:tag="i:\\times " app:subLabel="*" app:longInsert="*" />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="7" android:tag="i:7" />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="8" android:tag="i:8" />
+        <TextView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="9" android:tag="i:9" />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="&lt;" android:tag="i:&lt;" app:subLabel="≤" app:longInsert="\\leq " />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="&gt;" android:tag="i:&gt;" app:subLabel="≥" app:longInsert="\\geq " />
+    </LinearLayout>
+
+    <!-- 行 4：/  ,  0  .  =  ⌫ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="/" android:tag="i:/" app:subLabel="÷" app:longInsert="\\div " />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="," android:tag="i:," app:subLabel=";" app:longInsert=";" />
+        <com.latexime.ime.KeyButtonView style="@style/Key" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="0" android:tag="i:0" app:subLabel=":" app:longInsert=":" />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1.15" android:layout_margin="2dp" android:text="." android:tag="i:." app:subLabel="!" app:longInsert="!" />
+        <com.latexime.ime.KeyButtonView style="@style/Key.Math" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="=" android:tag="i:=" app:subLabel="≠" app:longInsert="\\neq " />
+        <TextView android:id="@+id/btnNumpadBackspace" style="@style/Key.Func" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="0.95" android:layout_margin="2dp" android:text="@string/key_backspace" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Key.Symbol"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/key_height_symbol"
+    android:background="@drawable/bg_symbol_card"
+    android:ellipsize="none"
+    android:gravity="center"
+    android:paddingStart="2dp"
+    android:paddingEnd="2dp"
+    android:singleLine="true"
+    android:textSize="@dimen/key_text_size_symbol" />

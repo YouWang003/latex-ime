@@ -1,0 +1,144 @@
+package com.latexime.ime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LatexPreviewProjectorTest {
+
+    @Test
+    fun emptyBracesProjectAsActiveOrInactiveSlots() {
+        val tex = "\\frac{}{}"
+        val inFirst = LatexPreviewProjector.project(tex, 6)
+        assertTrue(inFirst.contains("\\htmlClass{ime-slot-active}"))
+        assertTrue(inFirst.contains("\\htmlClass{ime-slot}"))
+        assertTrue(inFirst.contains("\\htmlData{pos=6}"))
+        assertTrue(inFirst.contains("\\htmlData{pos=8}"))
+        assertTrue(inFirst.contains(LatexPreviewProjector.CARET_ANCHOR))
+    }
+
+    @Test
+    fun matrixEmptyCellsProjectAsSlotsWithCaretInActiveCell() {
+        val tex = "\\begin{pmatrix} 1 &  \\\\  &  \\end{pmatrix}"
+        val projected = LatexPreviewProjector.project(tex, 20)
+        assertTrue(projected.contains("\\htmlClass{ime-slot-active}"))
+        assertTrue(projected.contains("\\htmlClass{ime-slot}"))
+    }
+
+    @Test
+    fun sensitivePositionsDoNotSplitCommandsOrEnvNames() {
+        val midCmd = LatexPreviewProjector.project("\\frac{a}{b}", 3)
+        assertFalse(midCmd.contains("\\fr\\htmlId"))
+
+        val midEnv = LatexPreviewProjector.project("\\begin{pmatrix} a \\end{pmatrix}", 10)
+        assertFalse(midEnv.contains("\\begin{pma\\htmlId"))
+
+        val betweenBraces = LatexPreviewProjector.project("\\frac{a}{b}", 8)
+        assertFalse(betweenBraces.contains("}${LatexPreviewProjector.CARET_ANCHOR}{b}"))
+    }
+
+    @Test
+    fun bareScriptCaretAndAtomsAreWrappedInBraces() {
+        val atScript = LatexPreviewProjector.project("x^", 2)
+        assertTrue(atScript.contains("^{${LatexPreviewProjector.CARET_ANCHOR}}"))
+
+        val beforeBareAtom = LatexPreviewProjector.project("x^2", 2)
+        assertTrue(beforeBareAtom.contains("^{${LatexPreviewProjector.CARET_ANCHOR}\\htmlData{s=2,e=3}{2}}"))
+    }
+
+    @Test
+    fun caretInsideParensUsesZeroHeightAnchorWithoutMathord() {
+        val plain = LatexPreviewProjector.project("()", 1)
+        assertTrue(plain.contains("(${LatexPreviewProjector.CARET_ANCHOR})"))
+        assertFalse(plain.contains("\\mathord{}"))
+
+        val leftRight = LatexPreviewProjector.project("\\left(\\right)", 6)
+        assertTrue(leftRight.contains("\\left(${LatexPreviewProjector.CARET_ANCHOR}\\right)"))
+        assertFalse(leftRight.contains("\\mathord{}"))
+    }
+
+    @Test
+    fun trailingSpaceAfterCommandProjectsCleanly() {
+        val atEnd = LatexPreviewProjector.project("\\alpha ", 7)
+        assertTrue(atEnd.contains("\\htmlData{s=0,e=6}{\\alpha} "))
+        assertTrue(atEnd.endsWith(LatexPreviewProjector.CARET_ANCHOR))
+
+        val beforeSpace = LatexPreviewProjector.project("\\alpha ", 6)
+        assertTrue(beforeSpace.contains("\\htmlData{s=0,e=6}{\\alpha}${LatexPreviewProjector.CARET_ANCHOR} "))
+    }
+
+    @Test
+    fun rawFirstArgCommandsDoNotWrapColorOrSizeArg() {
+        val color = LatexPreviewProjector.project("\\color{red}{x}", 14)
+        assertTrue(color.contains("\\color{red}{"))
+        assertFalse(color.contains("\\color{\\htmlData"))
+
+        val textColor = LatexPreviewProjector.project("\\textcolor{blue}{x}", 19)
+        assertTrue(textColor.contains("\\textcolor{blue}{"))
+        assertFalse(textColor.contains("\\textcolor{\\htmlData"))
+
+        val hspace = LatexPreviewProjector.project("\\hspace{1em}", 12)
+        assertTrue(hspace.contains("\\hspace{1em}"))
+        assertFalse(hspace.contains("\\hspace{\\htmlData"))
+    }
+
+    @Test
+    fun classifyPendingStateAndHints() {
+        assertEquals(
+            LatexPreviewProjector.PendingState.INCOMPLETE_COMMAND,
+            LatexPreviewProjector.classifyPendingState("\\", 1)
+        )
+        assertEquals(
+            LatexPreviewProjector.PendingState.INCOMPLETE_COMMAND,
+            LatexPreviewProjector.classifyPendingState("\\c", 2)
+        )
+        assertEquals(
+            "输入 \\c…",
+            LatexPreviewProjector.pendingStatusHint("\\c", 2)
+        )
+        assertEquals(
+            LatexPreviewProjector.PendingState.INCOMPLETE_COMMAND,
+            LatexPreviewProjector.classifyPendingState("a + \\fr", 7)
+        )
+        assertEquals(
+            LatexPreviewProjector.PendingState.UNCLOSED_SYNTAX,
+            LatexPreviewProjector.classifyPendingState("\\frac{1}{2", 10)
+        )
+        assertEquals(
+            "等待闭合…",
+            LatexPreviewProjector.pendingStatusHint("\\frac{1}{2", 10)
+        )
+        assertEquals(
+            LatexPreviewProjector.PendingState.UNCLOSED_SYNTAX,
+            LatexPreviewProjector.classifyPendingState("\\left( x", 8)
+        )
+        assertEquals(
+            LatexPreviewProjector.PendingState.UNCLOSED_SYNTAX,
+            LatexPreviewProjector.classifyPendingState("\\begin{pmatrix} a", 17)
+        )
+        assertEquals(
+            LatexPreviewProjector.PendingState.UNCLOSED_SYNTAX,
+            LatexPreviewProjector.classifyPendingState("x^", 2)
+        )
+        assertEquals(
+            LatexPreviewProjector.PendingState.COMPLETE,
+            LatexPreviewProjector.classifyPendingState("\\alpha ", 7)
+        )
+        assertEquals(
+            LatexPreviewProjector.PendingState.COMPLETE,
+            LatexPreviewProjector.classifyPendingState("\\frac{1}{2}", 11)
+        )
+    }
+
+    @Test
+    fun textCommandBodyRangesArePreservedWithoutDataWrapping() {
+        val tex = "\\text{hello {world}} + x + \\mathrm{abc}"
+        val projected = LatexPreviewProjector.project(tex, tex.length)
+        assertTrue(projected.contains("\\text{hello {world}}"))
+        assertTrue(projected.contains("\\mathrm{abc}"))
+        assertTrue(projected.contains("\\htmlData{s=23,e=24}{x}"))
+        assertFalse(projected.contains("\\text{\\htmlData"))
+        assertFalse(projected.contains("\\mathrm{\\htmlData"))
+    }
+}

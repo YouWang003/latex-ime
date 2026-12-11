@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LaTeX 输入法</string>
+    <string name="ime_name">LaTeX 输入法</string>
+    <string name="subtype_label">LaTeX 数学键盘</string>
+    <string name="settings_title">LaTeX 输入法设置</string>
+
+    <!-- 顶部工作区 -->
+    <string name="preview_placeholder">在此实时预览 LaTeX 公式\n可直接敲命令，如 \\frac{a}{b} 或输入 \\fr 触发补全</string>
+    <string name="btn_output">输出</string>
+    <string name="btn_output_inline">输出 $</string>
+    <string name="btn_output_display">输出 $$</string>
+    <string name="btn_output_raw">输出</string>
+    <string name="btn_image">转图</string>
+    <string name="btn_share">分享公式图片</string>
+    <string name="btn_clear">清空</string>
+    <string name="btn_undo">撤销</string>
+    <string name="btn_next_slot">⇥</string>
+    <string name="btn_close_completion">收起补全</string>
+    <string name="hint_empty">缓冲区为空 — 敲键开始编辑</string>
+
+    <!-- Tab -->
+    <string name="tab_letters">字母</string>
+    <string name="tab_symbols">符号</string>
+    <string name="tab_history">历史</string>
+
+    <!-- 符号面板 -->
+    <string name="symbol_return">返回</string>
+    <string name="symbol_lock">锁定符号面板</string>
+    <string name="symbol_unlock">取消锁定符号面板</string>
+
+    <!-- 历史面板 -->
+    <string name="history_filter_all">最近</string>
+    <string name="history_filter_fav">收藏</string>
+    <string name="history_clear">清空</string>
+    <string name="history_lock">锁定历史面板</string>
+    <string name="history_unlock">取消锁定历史面板</string>
+    <string name="history_empty_recent">暂无历史公式 — 输出或转图后自动记录</string>
+    <string name="history_empty_fav">暂无收藏公式 — 点击星标即可收藏常用公式</string>
+
+    <!-- 功能键 -->
+    <string name="key_shift">⇧</string>
+    <string name="key_shift_locked">⇪</string>
+    <string name="key_backspace">⌫</string>
+    <string name="key_space">LaTeX</string>
+    <string name="key_numpad">123</string>
+    <string name="key_abc">ABC</string>
+    <string name="key_switch_ime">⌨</string>
+    <string name="key_cursor_left">←</string>
+    <string name="key_cursor_right">→</string>
+    <string name="key_enter">⏎</string>
+    <string name="key_enter_newline">\\\\</string>
+    <string name="key_enter_send">发送</string>
+    <string name="key_enter_search">搜索</string>
+    <string name="key_enter_go">前往</string>
+    <string name="key_enter_done">完成</string>
+    <string name="key_enter_next">下一项</string>
+
+    <!-- 提示 -->
+    <string name="toast_output_empty">缓冲区为空</string>
+    <string name="toast_output_done">已输出 %1$d 个字符</string>
+    <string name="toast_output_no_target">当前无可写入的输入框</string>
+    <string name="toast_output_failed">输出失败，请重试</string>
+    <string name="toast_image_copied">公式图已复制到剪贴板</string>
+    <string name="toast_image_shared">已打开系统分享面板</string>
+    <string name="toast_image_busy">正在生成公式图，请稍候…</string>
+    <string name="toast_image_failed">公式图生成失败</string>
+    <string name="toast_share_failed">没有可用的分享应用</string>
+    <string name="toast_render_loading">渲染引擎加载中…</string>
+    <string name="toast_cleared">缓冲区已清空</string>
+    <string name="toast_undone">已撤销上一步</string>
+    <string name="toast_redone">已重做上一步</string>
+    <string name="toast_wrap_on">输出自动包裹 $ ... $</string>
+    <string name="toast_wrap_off">输出纯 LaTeX（不包裹 $）</string>
+    <string name="toast_delimiter_inline">输出定界符：$ ... $</string>
+    <string name="toast_delimiter_display">输出定界符：$$ ... $$</string>
+    <string name="toast_delimiter_raw">输出纯 LaTeX（无定界符）</string>
+    <string name="toast_bg_white">转图背景：白底</string>
+    <string name="toast_bg_transparent">转图背景：透明</string>
+
+    <!-- 设置页 -->
+    <string name="settings_section_input">输入与输出</string>
+    <string name="settings_delimiter">输出定界符模式</string>
+    <string name="settings_delimiter_inline">行内公式 ($ ... $)</string>
+    <string name="settings_delimiter_display">行间公式 ($$ ... $$)</string>
+    <string name="settings_delimiter_raw">纯 LaTeX 源码（不包裹）</string>
+    <string name="settings_wrap_dollar">自动包裹 $ ... $ 行内定界符</string>
+    <string name="settings_wrap_dollar_desc">关闭后输出纯 LaTeX 源码，便于粘贴到 .tex 文件</string>
+    <string name="settings_display_preview">行间样式渲染预览</string>
+    <string name="settings_display_preview_desc">开启后分式、求和与积分上下限以舒展的行间公式排版</string>
+    <string name="settings_haptic">按键震动反馈</string>
+    <string name="settings_haptic_desc">每次按键触发一次短促震动</string>
+    <string name="settings_section_image">公式转图</string>
+    <string name="settings_transparent">导出透明底 PNG</string>
+    <string name="settings_transparent_desc">关闭时导出白底图片，适合聊天软件直接发送</string>
+    <string name="settings_keep_gallery">相册保留全部导出图</string>
+    <string name="settings_keep_gallery_desc">关闭时自动仅保留最近 10 张，避免临时公式图堆积</string>
+    <string name="settings_scale">导图分辨率倍率</string>
+    <string name="settings_scale_desc">按屏幕密度的倍数渲染（1.0x – 8.0x），数值越大越清晰</string>
+    <string name="settings_section_ime">启用输入法</string>
+    <string name="settings_enable_hint">在系统「设置 → 语言和输入法」中启用「LaTeX 输入法」，然后用键盘左下角的 ⌨ 键切换。</string>
+    <string name="settings_open_ime">打开输入法设置</string>
+    <string name="settings_pick_ime">选择输入法</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about_app">关于 LaTeX 输入法</string>
+
+    <!-- 关于、协议与开源许可证 -->
+    <string name="about_title">关于</string>
+    <string name="about_back">返回</string>
+    <string name="about_tagline">完全离线的 LaTeX 数学公式输入法</string>
+    <string name="about_legal_title">协议与声明</string>
+    <string name="about_legal_desc">用户协议、免责声明与隐私政策</string>
+    <string name="about_legal_subtitle">在此查看用户协议、免责声明与隐私政策全文。</string>
+    <string name="about_licenses_title">开源许可证</string>
+    <string name="about_licenses_desc">致谢本应用使用与参考的开源项目</string>
+    <string name="about_licenses_subtitle">LaTeX 输入法使用或参考了以下项目，在此向所有项目的开发者及贡献者致谢</string>
+    <string name="about_offline_title">完全本地离线运行</string>
+    <string name="about_offline_desc">未申请网络权限，公式编辑、渲染、历史与导图均在本地完成</string>
+    <string name="about_copy_url">复制项目地址</string>
+    <string name="about_open_url">浏览器打开</string>
+    <string name="about_url_copied">已复制项目地址</string>
+    <string name="about_open_url_failed">未找到可用的浏览器应用</string>
+</resources>

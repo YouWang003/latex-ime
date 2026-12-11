@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 普通字符键 -->
+    <style name="Key">
+        <item name="android:background">@drawable/bg_key</item>
+        <item name="android:textColor">@color/key_text</item>
+        <item name="android:textSize">@dimen/key_text_size</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:paddingLeft">0dp</item>
+        <item name="android:paddingRight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <!-- 功能键（Shift / 退格 / 切换 / 光标） -->
+    <style name="Key.Func">
+        <item name="android:background">@drawable/bg_key_pill</item>
+        <item name="android:textColor">@color/key_text_func</item>
+        <item name="android:textSize">@dimen/key_text_size_func</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- 强调键（输出 / 主操作回车） -->
+    <style name="Key.Accent">
+        <item name="android:background">@drawable/bg_key_pill_accent</item>
+        <item name="android:textColor">@color/key_text_accent</item>
+        <item name="android:textSize">@dimen/key_text_size_func</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- 数学标点键 -->
+    <style name="Key.Math">
+        <item name="android:background">@drawable/bg_key_math</item>
+        <item name="android:textColor">@color/key_text</item>
+        <item name="android:textSize">@dimen/key_text_size</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <!-- 符号面板大按键 -->
+    <style name="Key.Symbol">
+        <item name="android:background">@drawable/bg_key</item>
+        <item name="android:textColor">@color/key_text</item>
+        <item name="android:textSize">@dimen/key_text_size_symbol</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <!-- 图标键 -->
+    <style name="Key.Icon">
+        <item name="android:background">@drawable/bg_key_pill</item>
+        <item name="android:textColor">@color/key_text_func</item>
+        <item name="android:textSize">@dimen/key_text_size_icon</item>
+    </style>
+
+    <!-- 面板分类标签 -->
+    <style name="CategoryTab">
+        <item name="android:background">@drawable/bg_tab</item>
+        <item name="android:textColor">@color/tab_text</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="CategoryTab.Active">
+        <item name="android:background">@drawable/bg_tab_active</item>
+        <item name="android:textColor">@color/tab_active_text</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- 顶部模式 Tab -->
+    <style name="ModeTab">
+        <item name="android:background">@drawable/bg_tab</item>
+        <item name="android:textColor">@color/tab_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="ModeTab.Active">
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+</resources>

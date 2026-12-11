@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Miuix Light：极浅珍珠灰底 + 纯白高对比卡片/键帽 + 澎湃电光蓝 -->
+    <color name="kb_bg">#F7F7F7</color>
+    <color name="kb_surface">#EBEBEB</color>
+    <color name="divider">#E6E6E6</color>
+
+    <!-- 预览面板 -->
+    <color name="preview_bg">#FFFFFF</color>
+    <color name="preview_stroke">#EDEDED</color>
+    <color name="preview_placeholder">#999999</color>
+
+    <!-- 按键 -->
+    <color name="key_bg">#FFFFFF</color>
+    <color name="key_bg_func">#E6E6E6</color>
+    <color name="key_bg_math">#EFEFEF</color>
+    <color name="key_bg_space">#FFFFFF</color>
+    <color name="key_bg_accent">#3482FF</color>
+    <color name="key_bg_danger">#FFF0F0</color>
+    <color name="key_shadow">#14000000</color>
+    <color name="key_func_shadow">#12000000</color>
+    <color name="key_popup_bg">#FFFFFF</color>
+    <color name="key_popup_stroke">#E5E5E5</color>
+
+    <color name="key_text">#000000</color>
+    <color name="key_text_func">#1A1A1A</color>
+    <color name="key_text_sub">#8C757575</color>
+    <color name="key_text_accent">#FFFFFF</color>
+    <color name="key_text_danger">#E53935</color>
+
+    <!-- 强调 / 文本 -->
+    <color name="accent">#3482FF</color>
+    <color name="hint_text">#757575</color>
+    <color name="hint_cursor">#3482FF</color>
+    <color name="hint_cursor_bg">#263482FF</color>
+
+    <!-- Tab & Chip -->
+    <color name="tab_active_bg">#FFFFFF</color>
+    <color name="tab_active_text">#000000</color>
+    <color name="tab_text">#666666</color>
+    <color name="tab_bg">#00000000</color>
+
+    <color name="chip_bg">#EBF3FF</color>
+    <color name="chip_text">#3482FF</color>
+    <color name="chip_primary_bg">#3482FF</color>
+    <color name="chip_primary_text">#FFFFFF</color>
+
+    <color name="ripple_tint">#14000000</color>
+    <color name="shadow_tint">#12000000</color>
+</resources>

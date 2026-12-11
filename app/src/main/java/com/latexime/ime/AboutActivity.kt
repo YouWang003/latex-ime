@@ -1,7 +1,7 @@
 package com.latexime.ime
 
 import android.app.Activity
-import android.content.Intent
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Outline
 import android.os.Build
@@ -14,6 +14,10 @@ import android.widget.TextView
 
 /** Miuix 风格「关于」页面：展示应用版本、完全离线声明，以及「协议与声明」「开源许可证」入口。 */
 class AboutActivity : Activity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -290,16 +290,24 @@ object LatexPreviewProjector {
     /**
      * 生成用于在 KaTeX 解析尚未通过时展示的状态胶囊短提示。
      */
-    fun pendingStatusHint(source: String, cursor: Int = source.length): String {
+    fun pendingStatusHint(
+        source: String,
+        cursor: Int = source.length,
+        english: Boolean = false
+    ): String {
         val safeCursor = cursor.coerceIn(0, source.length)
         val token = findIncompleteCommandToken(source, safeCursor)
         if (token != null) {
-            return if (token.length <= 10) "输入 $token…" else "输入命令中…"
+            return if (english) {
+                if (token.length <= 10) "Typing $token…" else "Typing cmd…"
+            } else {
+                if (token.length <= 10) "输入 $token…" else "输入命令中…"
+            }
         }
         if (hasUnclosedSyntax(source)) {
-            return "等待闭合…"
+            return if (english) "Unclosed…" else "等待闭合…"
         }
-        return "语法待完善"
+        return if (english) "Incomplete" else "语法待完善"
     }
 
     private fun findIncompleteCommandToken(source: String, cursor: Int): String? {

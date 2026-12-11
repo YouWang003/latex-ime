@@ -1,6 +1,7 @@
 package com.latexime.ime
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -111,6 +112,8 @@ class LaTeXImeService : InputMethodService() {
     private var lastShiftTapMs = 0L
     private var savedHistoryFavOnly = false
     private var lastNightMode: Boolean? = null
+    private var uiContext: Context = this
+    private var lastLanguageTag: String? = null
     private var deadDeleteCount = 0
 
     private val vibrator: Vibrator? by lazy {
@@ -139,6 +142,8 @@ class LaTeXImeService : InputMethodService() {
         val view = layoutInflater.inflate(R.layout.input_view, null)
         root = view
         lastNightMode = isNightMode()
+        uiContext = LocaleHelper.wrapContext(this)
+        lastLanguageTag = currentLanguageKey()
 
         keyPopupController = KeyPopupController(this)
         bindViews(view)
@@ -148,6 +153,7 @@ class LaTeXImeService : InputMethodService() {
         initPanels(view)
         applyModeUi(panelState.mode)
         applyTheme()
+        applyLocalizedTexts()
         updateOutputButtonLabel()
         refreshAll()
         return view
@@ -159,6 +165,17 @@ class LaTeXImeService : InputMethodService() {
         contextBarController?.clearPendingMatrixPicker()
         window?.window?.apply {
             setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+        }
+        val langKey = currentLanguageKey()
+        if (langKey != lastLanguageTag) {
+            lastLanguageTag = langKey
+            uiContext = LocaleHelper.wrapContext(this)
+            renderer?.setEnglishUi(LocaleHelper.isEnglish(uiContext))
+            contextBarController?.updateLocale(uiContext)
+            hintBarController?.updateLocale(uiContext)
+            symbolController?.updateLocale(uiContext, panelState.symbolLocked)
+            historyController?.updateLocale(uiContext, panelState.historyLocked)
+            applyLocalizedTexts()
         }
         renderer?.setDisplayMode(Prefs.displayModePreview(this))
         completionController?.dismiss()
@@ -263,6 +280,7 @@ class LaTeXImeService : InputMethodService() {
             r.onWindowVisibilityChanged(vis)
         }
         r.setDisplayMode(Prefs.displayModePreview(this))
+        r.setEnglishUi(LocaleHelper.isEnglish(uiContext))
         r.onReady = { updatePreview() }
         r.onCursorPicked = { pos ->
             contextBarController?.clearPendingMatrixPicker()
@@ -282,7 +300,7 @@ class LaTeXImeService : InputMethodService() {
         val contextBar = view.findViewById<LinearLayout>(R.id.contextBar)
         if (contextBarScroll != null && contextBar != null) {
             contextBarController = ContextBarController(
-                context = this,
+                context = uiContext,
                 inflater = layoutInflater,
                 scroll = contextBarScroll,
                 bar = contextBar,
@@ -297,7 +315,7 @@ class LaTeXImeService : InputMethodService() {
         val completionBar = view.findViewById<LinearLayout>(R.id.completionBar)
         if (completionRow != null && completionScroll != null && completionBar != null) {
             completionController = CompletionBarController(
-                context = this,
+                context = uiContext,
                 inflater = layoutInflater,
                 row = completionRow,
                 scroll = completionScroll,
@@ -316,7 +334,7 @@ class LaTeXImeService : InputMethodService() {
             maxHeightPx = resources.getDimensionPixelSize(R.dimen.hint_max_height)
         }
         if (hintText != null && hintScroll != null) {
-            hintBarController = HintBarController(this, hintText, hintScroll).apply {
+            hintBarController = HintBarController(uiContext, hintText, hintScroll).apply {
                 bindCursorTouch(
                     buffer = buffer,
                     onHaptic = ::haptic,
@@ -342,7 +360,7 @@ class LaTeXImeService : InputMethodService() {
             btnSymbolLock != null && btnSymbolReturn != null
         ) {
             symbolController = SymbolPanelController(
-                context = this,
+                context = uiContext,
                 inflater = layoutInflater,
                 categoryScroll = categoryScroll,
                 categoryBar = categoryBar,
@@ -404,7 +422,7 @@ class LaTeXImeService : InputMethodService() {
             historyListView != null && historyEmpty != null
         ) {
             historyController = HistoryPanelController(
-                context = this,
+                context = uiContext,
                 inflater = layoutInflater,
                 btnAll = btnAll,
                 btnFav = btnFav,
@@ -553,7 +571,7 @@ class LaTeXImeService : InputMethodService() {
                 Prefs.setDelimiterMode(this@LaTeXImeService, next)
                 updateOutputButtonLabel()
                 toast(
-                    getString(
+                    s(
                         when (next) {
                             Prefs.DelimiterMode.INLINE -> R.string.toast_delimiter_inline
                             Prefs.DelimiterMode.DISPLAY -> R.string.toast_delimiter_display
@@ -572,7 +590,7 @@ class LaTeXImeService : InputMethodService() {
                 val next = !Prefs.transparentBackground(this@LaTeXImeService)
                 Prefs.setTransparentBackground(this@LaTeXImeService, next)
                 toast(
-                    getString(
+                    s(
                         if (next) R.string.toast_bg_transparent else R.string.toast_bg_white
                     )
                 )
@@ -597,7 +615,7 @@ class LaTeXImeService : InputMethodService() {
             completionController?.dismiss()
             if (buffer.redo()) {
                 refreshAll()
-                toast(getString(R.string.toast_redone))
+                toast(s(R.string.toast_redone))
             }
             true
         }
@@ -616,7 +634,7 @@ class LaTeXImeService : InputMethodService() {
             if (buffer.isNotEmpty) {
                 buffer.clear()
                 refreshAll()
-                toast(getString(R.string.toast_cleared))
+                toast(s(R.string.toast_cleared))
             }
         }
     }
@@ -860,11 +878,11 @@ class LaTeXImeService : InputMethodService() {
 
         btnNumpadToggle?.apply {
             if (current == PanelStateController.PanelMode.NUMPAD) {
-                setText(R.string.key_abc)
+                text = s(R.string.key_abc)
                 setBackgroundResource(R.drawable.bg_tab_active)
                 setTextColor(color(R.color.tab_active_text))
             } else {
-                setText(R.string.key_numpad)
+                text = s(R.string.key_numpad)
                 setBackgroundResource(R.drawable.bg_key_pill)
                 setTextColor(color(R.color.key_text_func))
             }
@@ -929,7 +947,7 @@ class LaTeXImeService : InputMethodService() {
     private fun updateEnterKeyUi() {
         val enter = btnEnter ?: return
         if (buffer.isNotEmpty) {
-            enter.setText(R.string.key_enter_newline)
+            enter.text = s(R.string.key_enter_newline)
             enter.setBackgroundResource(R.drawable.bg_key_pill)
             enter.setTextColor(color(R.color.key_text_func))
             return
@@ -950,7 +968,7 @@ class LaTeXImeService : InputMethodService() {
                 else -> R.string.key_enter
             }
         }
-        enter.setText(labelRes)
+        enter.text = s(labelRes)
         enter.setBackgroundResource(R.drawable.bg_key_pill_accent)
         enter.setTextColor(color(R.color.key_text_accent))
     }
@@ -961,8 +979,30 @@ class LaTeXImeService : InputMethodService() {
             Prefs.DelimiterMode.DISPLAY -> R.string.btn_output_display
             Prefs.DelimiterMode.RAW -> R.string.btn_output_raw
         }
-        btnOutput?.setText(resId)
+        btnOutput?.text = s(resId)
     }
+
+    private fun applyLocalizedTexts() {
+        placeholder?.text = s(R.string.preview_placeholder)
+        tabLetters?.text = s(R.string.tab_letters)
+        tabSymbols?.text = s(R.string.tab_symbols)
+        tabHistory?.text = s(R.string.tab_history)
+        btnImage?.contentDescription = s(R.string.btn_image)
+        btnShare?.contentDescription = s(R.string.btn_share)
+        btnUndo?.contentDescription = s(R.string.btn_undo)
+        btnNextSlot?.contentDescription = s(R.string.btn_next_slot)
+        btnClear?.contentDescription = s(R.string.btn_clear)
+        btnCloseCompletion?.contentDescription = s(R.string.btn_close_completion)
+        applyModeUi(panelState.mode)
+    }
+
+    private fun currentLanguageKey(): String {
+        val pref = Prefs.appLanguage(this)
+        return "${pref.tag}:${LocaleHelper.resolveLocale(pref).language}"
+    }
+
+    private fun s(resId: Int, vararg args: Any): String =
+        if (args.isEmpty()) uiContext.getString(resId) else uiContext.getString(resId, *args)
 
     // =====================================================================
     // 输出 / 转图 / 分享
@@ -970,12 +1010,12 @@ class LaTeXImeService : InputMethodService() {
 
     private fun commitBuffer() {
         if (buffer.isEmpty) {
-            toast(getString(R.string.toast_output_empty))
+            toast(s(R.string.toast_output_empty))
             return
         }
         val ic = currentInputConnection
         if (ic == null) {
-            toast(getString(R.string.toast_output_no_target))
+            toast(s(R.string.toast_output_no_target))
             return
         }
         val body = buffer.text
@@ -987,11 +1027,11 @@ class LaTeXImeService : InputMethodService() {
         try {
             val committed = ic.commitText(out, 1)
             if (!committed) {
-                toast(getString(R.string.toast_output_failed))
+                toast(s(R.string.toast_output_failed))
                 return
             }
         } catch (_: Throwable) {
-            toast(getString(R.string.toast_output_failed))
+            toast(s(R.string.toast_output_failed))
             return
         }
 
@@ -1002,16 +1042,16 @@ class LaTeXImeService : InputMethodService() {
             historyController?.refresh(resetScroll = false)
         }
         refreshAll()
-        toast(getString(R.string.toast_output_done, out.length))
+        toast(s(R.string.toast_output_done, out.length))
     }
 
     private fun exportImage(action: FormulaExporter.ExportAction) {
         if (buffer.isEmpty) {
-            toast(getString(R.string.toast_output_empty))
+            toast(s(R.string.toast_output_empty))
             return
         }
         val r = renderer ?: run {
-            toast(getString(R.string.toast_render_loading))
+            toast(s(R.string.toast_render_loading))
             return
         }
         val body = buffer.text
@@ -1025,18 +1065,18 @@ class LaTeXImeService : InputMethodService() {
                     if (panelState.mode == PanelStateController.PanelMode.HISTORY) {
                         historyController?.refresh(resetScroll = false)
                     }
-                    toast(getString(R.string.toast_image_copied))
+                    toast(s(R.string.toast_image_copied))
                 }
                 FormulaExporter.Result.SHARED -> {
                     FormulaHistoryStore.addRecent(this, body)
                     if (panelState.mode == PanelStateController.PanelMode.HISTORY) {
                         historyController?.refresh(resetScroll = false)
                     }
-                    toast(getString(R.string.toast_image_shared))
+                    toast(s(R.string.toast_image_shared))
                 }
-                FormulaExporter.Result.BUSY -> toast(getString(R.string.toast_image_busy))
-                FormulaExporter.Result.NO_SHARE_TARGET -> toast(getString(R.string.toast_share_failed))
-                FormulaExporter.Result.FAILED -> toast(getString(R.string.toast_image_failed))
+                FormulaExporter.Result.BUSY -> toast(s(R.string.toast_image_busy))
+                FormulaExporter.Result.NO_SHARE_TARGET -> toast(s(R.string.toast_share_failed))
+                FormulaExporter.Result.FAILED -> toast(s(R.string.toast_image_failed))
             }
         }
     }
@@ -1116,7 +1156,7 @@ class LaTeXImeService : InputMethodService() {
                 }
             }
         } catch (_: Throwable) {
-            toast(getString(R.string.settings_enable_hint))
+            toast(s(R.string.settings_enable_hint))
         }
     }
 

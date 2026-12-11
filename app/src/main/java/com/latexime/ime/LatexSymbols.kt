@@ -3,13 +3,18 @@ package com.latexime.ime
 /**
  * 一个符号按键。
  *
- * @param label 键帽上显示的短文本
+ * @param label 键帽上显示的中文短文本
  * @param insert 写入缓冲区的 LaTeX 片段；[LatexBuffer.ANCHOR] 表示插入后光标停留的位置
+ * @param enLabel 英文界面下键帽显示的短文本（默认与 [label] 相同）
  */
-data class SymbolKey(val label: String, val insert: String)
+data class SymbolKey(val label: String, val insert: String, val enLabel: String = label) {
+    fun displayLabel(english: Boolean): String = if (english) enLabel else label
+}
 
-/** 一组符号分类（对应符号面板上方的一个标签页）。 */
-data class SymbolCategory(val title: String, val keys: List<SymbolKey>)
+/** 一组符号分类（对应符号面板左侧的一个标签页）。 */
+data class SymbolCategory(val title: String, val keys: List<SymbolKey>, val enTitle: String = title) {
+    fun displayTitle(english: Boolean): String = if (english) enTitle else title
+}
 
 /**
  * 数学符号面板数据。
@@ -126,12 +131,12 @@ object LatexSymbols {
         SymbolKey("C(n,k)", "\\binom{$A}{}"),
         SymbolKey("√x", "\\sqrt{$A}"),
         SymbolKey("∛x", "\\sqrt[3]{$A}"),
-        SymbolKey("矩阵 ()", "\\begin{pmatrix} $A & \\\\ & \\end{pmatrix}"),
-        SymbolKey("矩阵 []", "\\begin{bmatrix} $A & \\\\ & \\end{bmatrix}"),
-        SymbolKey("行列式", "\\begin{vmatrix} $A & \\\\ & \\end{vmatrix}"),
-        SymbolKey("分段", "\\begin{cases} $A & \\\\ & \\end{cases}"),
-        SymbolKey("对齐", "\\begin{aligned} $A &= \\\\ &= \\end{aligned}"),
-        SymbolKey("文本", "\\text{$A}"),
+        SymbolKey("矩阵 ()", "\\begin{pmatrix} $A & \\\\ & \\end{pmatrix}", "Mat ()"),
+        SymbolKey("矩阵 []", "\\begin{bmatrix} $A & \\\\ & \\end{bmatrix}", "Mat []"),
+        SymbolKey("行列式", "\\begin{vmatrix} $A & \\\\ & \\end{vmatrix}", "det | |"),
+        SymbolKey("分段", "\\begin{cases} $A & \\\\ & \\end{cases}", "cases"),
+        SymbolKey("对齐", "\\begin{aligned} $A &= \\\\ &= \\end{aligned}", "align"),
+        SymbolKey("文本", "\\text{$A}", "text"),
         SymbolKey("( )", "\\left( $A \\right)"),
         SymbolKey("[ ]", "\\left[ $A \\right]"),
         SymbolKey("{ }", "\\left\\{ $A \\right\\}"),
@@ -202,13 +207,13 @@ object LatexSymbols {
         SymbolKey("x̃", "\\tilde{$A}"),
         SymbolKey("ẋ", "\\dot{$A}"),
         SymbolKey("ẍ", "\\ddot{$A}"),
-        SymbolKey("框", "\\boxed{$A}"),
-        SymbolKey("上括", "\\overbrace{$A}^{}"),
-        SymbolKey("下括", "\\underbrace{$A}_{}"),
-        SymbolKey("划掉", "\\cancel{$A}"),
-        SymbolKey("宽帽", "\\widehat{$A}"),
-        SymbolKey("宽波", "\\widetilde{$A}"),
-        SymbolKey("加粗", "\\mathbf{$A}")
+        SymbolKey("框", "\\boxed{$A}", "box"),
+        SymbolKey("上括", "\\overbrace{$A}^{}", "over"),
+        SymbolKey("下括", "\\underbrace{$A}_{}", "under"),
+        SymbolKey("划掉", "\\cancel{$A}", "cancel"),
+        SymbolKey("宽帽", "\\widehat{$A}", "w-hat"),
+        SymbolKey("宽波", "\\widetilde{$A}", "w-til"),
+        SymbolKey("加粗", "\\mathbf{$A}", "bold")
     )
 
     private val setsAndLogic = listOf(
@@ -262,15 +267,15 @@ object LatexSymbols {
     )
 
     val categories: List<SymbolCategory> = listOf(
-        SymbolCategory("常用", common),
-        SymbolCategory("希腊", greek),
-        SymbolCategory("微积", calculus),
-        SymbolCategory("结构", structure),
-        SymbolCategory("关系", relations),
-        SymbolCategory("箭头", arrows),
-        SymbolCategory("修饰", modifiers),
-        SymbolCategory("集合", setsAndLogic),
-        SymbolCategory("数集", numberSets)
+        SymbolCategory("常用", common, "Common"),
+        SymbolCategory("希腊", greek, "Greek"),
+        SymbolCategory("微积", calculus, "Calc"),
+        SymbolCategory("结构", structure, "Struct"),
+        SymbolCategory("关系", relations, "Rel"),
+        SymbolCategory("箭头", arrows, "Arrow"),
+        SymbolCategory("修饰", modifiers, "Accent"),
+        SymbolCategory("集合", setsAndLogic, "Set"),
+        SymbolCategory("数集", numberSets, "Num")
     )
 
     /** 纯命令（如 `\alpha`）后面补一个空格，避免与后续字母粘连成未定义命令。 */

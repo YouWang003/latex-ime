@@ -17,7 +17,7 @@ import kotlin.math.hypot
  * 源码提示行控制器：负责渲染带光标/括号高亮的等宽源码，处理点击定位与光标行滚动跟随。
  */
 class HintBarController(
-    private val context: Context,
+    private var context: Context,
     private val hintText: TextView,
     private val hintScroll: MaxHeightScrollView
 ) {
@@ -147,6 +147,10 @@ class HintBarController(
 
     fun clearCallbacks() {
         hintScroll.removeCallbacks(scrollRunnable)
+    }
+
+    fun updateLocale(localizedContext: Context) {
+        context = localizedContext
     }
 
     private fun color(id: Int): Int = context.resources.getColor(id, context.theme)

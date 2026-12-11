@@ -14,7 +14,7 @@ import android.widget.TextView
  * 常用公式历史记录与收藏夹面板控制器（基于原生 [ListView] + ViewHolder 复用，保留滚动位置）。
  */
 class HistoryPanelController(
-    private val context: Context,
+    private var context: Context,
     private val inflater: LayoutInflater,
     private val btnAll: TextView,
     private val btnFav: TextView,
@@ -90,6 +90,15 @@ class HistoryPanelController(
         adapter.notifyDataSetChanged()
     }
 
+    fun updateLocale(localizedContext: Context, locked: Boolean) {
+        context = localizedContext
+        btnAll.text = context.getString(R.string.history_filter_all)
+        btnFav.text = context.getString(R.string.history_filter_fav)
+        btnClear.text = context.getString(R.string.history_clear)
+        updateLockState(locked)
+        refresh(resetScroll = false)
+    }
+
     fun refresh(resetScroll: Boolean = false) {
         styleFilterTab(btnAll, !showFavoritesOnly)
         styleFilterTab(btnFav, showFavoritesOnly)
@@ -103,7 +112,7 @@ class HistoryPanelController(
         if (items.isEmpty()) {
             historyListView.visibility = View.GONE
             historyEmpty.visibility = View.VISIBLE
-            historyEmpty.setText(
+            historyEmpty.text = context.getString(
                 if (showFavoritesOnly) R.string.history_empty_fav else R.string.history_empty_recent
             )
             return

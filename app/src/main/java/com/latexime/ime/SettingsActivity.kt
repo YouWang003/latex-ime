@@ -1,6 +1,8 @@
 package com.latexime.ime
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Outline
@@ -30,8 +32,13 @@ class SettingsActivity : Activity() {
     private lateinit var swKeepGallery: Switch
     private lateinit var seekScale: SeekBar
     private lateinit var txtScaleValue: TextView
+    private lateinit var txtLanguageValue: TextView
 
     private var syncing = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,9 +50,11 @@ class SettingsActivity : Activity() {
         swKeepGallery = findViewById(R.id.swKeepGallery)
         seekScale = findViewById(R.id.seekScale)
         txtScaleValue = findViewById(R.id.txtScaleValue)
+        txtLanguageValue = findViewById(R.id.txtLanguageValue)
 
         bindControls()
         bindImeButtons()
+        bindLanguageRow()
         bindAboutRow()
         syncFromPrefs()
     }
@@ -73,6 +82,7 @@ class SettingsActivity : Activity() {
             val progress = ((scale - Prefs.MIN_SCALE) * 4f).roundToInt().coerceIn(0, 28)
             seekScale.progress = progress
             txtScaleValue.text = formatScale(Prefs.MIN_SCALE + progress / 4f)
+            txtLanguageValue.text = languageLabel(Prefs.appLanguage(this))
         } finally {
             syncing = false
         }
@@ -142,19 +152,36 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun bindAboutRow() {
-        val cardAbout = findViewById<View>(R.id.cardAbout)
-        val radiusPx = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            18f,
-            resources.displayMetrics
-        )
-        cardAbout.outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(v: View, outline: Outline) {
-                outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
-            }
+    private fun bindLanguageRow() {
+        applyRoundedOutline(findViewById(R.id.cardLanguage), 18f)
+        findViewById<View>(R.id.rowLanguage).setOnClickListener {
+            val options = Prefs.AppLanguage.entries
+            val labels = options.map { languageLabel(it) }.toTypedArray()
+            val current = Prefs.appLanguage(this)
+            val checkedIndex = options.indexOf(current).coerceAtLeast(0)
+            AlertDialog.Builder(this)
+                .setTitle(R.string.settings_language_dialog_title)
+                .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
+                    val chosen = options[which]
+                    dialog.dismiss()
+                    if (chosen != current) {
+                        Prefs.setAppLanguage(this, chosen)
+                        recreate()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
         }
-        cardAbout.clipToOutline = true
+    }
+
+    private fun languageLabel(language: Prefs.AppLanguage): String = when (language) {
+        Prefs.AppLanguage.SYSTEM -> getString(R.string.lang_system)
+        Prefs.AppLanguage.ZH -> getString(R.string.lang_zh)
+        Prefs.AppLanguage.EN -> getString(R.string.lang_en)
+    }
+
+    private fun bindAboutRow() {
+        applyRoundedOutline(findViewById(R.id.cardAbout), 18f)
 
         val versionName = try {
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -174,6 +201,20 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.rowAbout).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
         }
+    }
+
+    private fun applyRoundedOutline(view: View, radiusDp: Float) {
+        val radiusPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            radiusDp,
+            resources.displayMetrics
+        )
+        view.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
+            }
+        }
+        view.clipToOutline = true
     }
 
     private fun toast(message: String) {

@@ -1,11 +1,12 @@
 package com.latexime.ime
 
 /**
- * 「关于」二级页面（协议与声明、开源许可证）的静态离线内容定义。
+ * 「关于」二级页面（协议与声明、开源许可证）的静态离线内容定义，支持中/英文切换。
  */
 internal object AboutContent {
 
     const val LEGAL_UPDATED_DATE = "2026年12月11日"
+    const val LEGAL_UPDATED_DATE_EN = "December 11, 2026"
 
     data class LegalDoc(
         val id: String,
@@ -27,12 +28,13 @@ internal object AboutContent {
         val subtitle: String get() = "$licenseSpdx · $summary"
     }
 
-    val legalDocs: List<LegalDoc> = listOf(
+    private val legalDocsZh: List<LegalDoc> = listOf(
         LegalDoc(
             id = "user_agreement",
             title = "用户协议",
             iconRes = R.drawable.ic_doc,
             subtitle = "适用范围、开源授权与本地存储说明",
+            updatedDate = LEGAL_UPDATED_DATE,
             body = """
                 一、服务说明
                 LaTeX 输入法是一款面向数学公式输入的 Android 本地输入法应用，提供离线 LaTeX 编辑、实时公式预览、源码输出以及高清公式图片导出与分享功能。本应用客户端原创代码基于 MIT License 开源。
@@ -54,6 +56,7 @@ internal object AboutContent {
             title = "免责声明",
             iconRes = R.drawable.ic_warning,
             subtitle = "兼容性、渲染边界与按现状提供说明",
+            updatedDate = LEGAL_UPDATED_DATE,
             body = """
                 一、按现状提供
                 本应用按“现状”（AS IS）提供，不对其在所有机型、系统版本或第三方应用中的兼容性作明示或暗示的担保。
@@ -74,6 +77,7 @@ internal object AboutContent {
             title = "隐私政策",
             iconRes = R.drawable.ic_shield,
             subtitle = "零网络权限、纯本地数据处理说明",
+            updatedDate = LEGAL_UPDATED_DATE,
             body = """
                 一、不联网、不收集、不上传
                 LaTeX 输入法未在应用清单中申请任何网络权限（无 INTERNET 权限），也不包含任何统计分析、广告或崩溃上报组件。您的公式编辑、命令补全、历史管理与图片生成全部在设备本地完成，不会向任何外部服务器传输数据。
@@ -90,7 +94,73 @@ internal object AboutContent {
         )
     )
 
-    val licenseItems: List<LicenseItem> = listOf(
+    private val legalDocsEn: List<LegalDoc> = listOf(
+        LegalDoc(
+            id = "user_agreement",
+            title = "Terms of Use",
+            iconRes = R.drawable.ic_doc,
+            subtitle = "Scope, open-source license, and local storage",
+            updatedDate = LEGAL_UPDATED_DATE_EN,
+            body = """
+                1. Service Overview
+                LaTeX IME is an offline Android input method tailored for mathematical formula entry, offering live LaTeX preview, source commitment, and high-resolution PNG export and sharing. Its original client source code is released under the MIT License.
+
+                2. Acceptable Use
+                (a) The app runs as a system input method and only processes input when you enable and switch to it.
+                (b) You are responsible for all formulas and images you compose, export, or share; please comply with applicable laws and target platform policies.
+
+                3. Local Storage
+                (a) Preferences, formula history, and starred items are stored strictly in private on-device storage.
+                (b) Exported PNG images are generated on demand for clipboard copy, system sharing, or gallery storage. Unless "Keep All Exported Images" is enabled, older temporary exports are automatically pruned.
+
+                4. Updates
+                These terms may be updated alongside future releases, with the latest version displayed directly on this page.
+            """.trimIndent()
+        ),
+        LegalDoc(
+            id = "disclaimer",
+            title = "Disclaimer",
+            iconRes = R.drawable.ic_warning,
+            subtitle = "Compatibility, rendering scope, and AS-IS notice",
+            updatedDate = LEGAL_UPDATED_DATE_EN,
+            body = """
+                1. Provided "As Is"
+                This software is provided "AS IS", without warranty of any kind, express or implied, regarding uninterrupted operation or compatibility across all device models, OS versions, or third-party apps.
+
+                2. Rendering Scope
+                (a) Preview and PNG export rely on the bundled offline KaTeX engine; supported macros and layout rules follow the built-in KaTeX version and may differ slightly from desktop TeX distributions.
+                (b) Visual carets and empty-slot indicators are editing aids only; committed source and exported PNGs are generated from the clean LaTeX buffer.
+
+                3. Target App Differences
+                Host applications vary in support for clipboard images, share intents, or input-connection editing. Limitations in pasting images or deleting committed text depend on the target app.
+
+                4. Data Backup
+                History and starred formulas exist solely in local app storage and are removed if app data is cleared or the app is uninstalled.
+            """.trimIndent()
+        ),
+        LegalDoc(
+            id = "privacy_policy",
+            title = "Privacy Policy",
+            iconRes = R.drawable.ic_shield,
+            subtitle = "Zero network permissions and 100% local processing",
+            updatedDate = LEGAL_UPDATED_DATE_EN,
+            body = """
+                1. No Network Access, No Collection, No Upload
+                LaTeX IME does not declare any network permission (no INTERNET permission) and contains zero analytics, advertising, or crash-reporting SDKs. All formula editing, completions, history, and image rendering run entirely on your device.
+
+                2. Permissions & Local Data
+                (a) Vibration (VIBRATE): Used solely for short haptic feedback when enabled.
+                (b) Local Preferences & History: Settings and recent/starred formulas remain on your device and can be cleared anytime from the History panel.
+                (c) Output, Export & Share: Text is committed or PNG images are written to clipboard/gallery/share targets only when you explicitly tap Output, Image, or Share.
+                (d) External Links: Your browser is invoked only when you tap "Open in Browser" inside an Open Source License entry.
+
+                3. Data Removal
+                Clearing app storage or uninstalling LaTeX IME permanently deletes all local settings, history, and cached files.
+            """.trimIndent()
+        )
+    )
+
+    private val licenseItemsZh: List<LicenseItem> = listOf(
         LicenseItem(
             id = "katex",
             name = "KaTeX",
@@ -173,7 +243,101 @@ internal object AboutContent {
         )
     )
 
-    fun findLegalDoc(id: String?): LegalDoc? = legalDocs.firstOrNull { it.id == id }
+    private val licenseItemsEn: List<LicenseItem> = listOf(
+        LicenseItem(
+            id = "katex",
+            name = "KaTeX",
+            licenseSpdx = "MIT",
+            summary = "Offline LaTeX math typesetting engine (0.16.47)",
+            url = "https://katex.org",
+            licenseText = """
+                SPDX-License-Identifier: MIT
+                Copyright (c) 2013-2020 Khan Academy and other contributors
+                License URL: https://github.com/KaTeX/KaTeX/blob/main/LICENSE
 
-    fun findLicense(id: String?): LicenseItem? = licenseItems.firstOrNull { it.id == id }
+                Used offline for live formula preview and offscreen high-resolution PNG export.
+
+                Permission is hereby granted, free of charge, to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software under the MIT License, subject to preserving copyright and permission notices. Provided "AS IS", without warranty of any kind.
+            """.trimIndent()
+        ),
+        LicenseItem(
+            id = "katex_fonts",
+            name = "KaTeX Fonts",
+            licenseSpdx = "SIL OFL-1.1",
+            summary = "Computer Modern & AMS derivative math fonts",
+            url = "https://github.com/KaTeX/KaTeX",
+            licenseText = """
+                SPDX-License-Identifier: OFL-1.1
+                Attribution: KaTeX / AMS / Computer Modern derivative mathematical fonts
+                License URL: https://scripts.sil.org/OFL
+
+                Bundled .woff2 math font files ensuring print-grade typography completely offline.
+
+                Licensed under the SIL Open Font License 1.1. The font files may be bundled and redistributed with this software, may not be sold by themselves, and modified versions may not use Reserved Font Names.
+            """.trimIndent()
+        ),
+        LicenseItem(
+            id = "kotlin",
+            name = "Kotlin",
+            licenseSpdx = "Apache-2.0",
+            summary = "Programming language and standard library",
+            url = "https://kotlinlang.org",
+            licenseText = """
+                SPDX-License-Identifier: Apache-2.0
+                Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language contributors
+                License URL: https://www.apache.org/licenses/LICENSE-2.0
+
+                Used to build the IME service, LaTeX buffer, structured editing helpers, completion engine, image exporter, and Settings UI.
+
+                Licensed under the Apache License, Version 2.0. Redistribution in source or binary forms is permitted provided that original copyright, license, and NOTICE attributions remain intact. Provided on an "AS IS" basis without warranties.
+            """.trimIndent()
+        ),
+        LicenseItem(
+            id = "aosp",
+            name = "Android Open Source Project (AOSP)",
+            licenseSpdx = "Apache-2.0",
+            summary = "InputMethodService & native Android UI framework",
+            url = "https://source.android.com",
+            licenseText = """
+                SPDX-License-Identifier: Apache-2.0
+                Copyright (C) The Android Open Source Project
+                License URL: https://www.apache.org/licenses/LICENSE-2.0
+
+                Built directly on native Android InputMethodService, WebView, and platform UI APIs with zero third-party runtime UI libraries.
+
+                Built against Android SDK and framework APIs licensed under the Apache License, Version 2.0. Provided on an "AS IS" basis without warranties or conditions of any kind.
+            """.trimIndent()
+        ),
+        LicenseItem(
+            id = "miuix",
+            name = "Miuix",
+            licenseSpdx = "Apache-2.0",
+            summary = "HyperOS / Miuix visual design language reference",
+            url = "https://github.com/compose-miuix-ui/miuix",
+            licenseText = """
+                SPDX-License-Identifier: Apache-2.0
+                Attribution: Miuix open-source HyperOS UI project
+                License URL: https://www.apache.org/licenses/LICENSE-2.0
+
+                Referenced for color tokens, rounded card hierarchy, and list styling; implemented independently using native Android XML and custom Views.
+
+                No Miuix source code or binary dependency is bundled in this application. Acknowledged under Apache License 2.0 attribution practices for visual design inspiration.
+            """.trimIndent()
+        )
+    )
+
+    val legalDocs: List<LegalDoc> get() = legalDocsZh
+
+    val licenseItems: List<LicenseItem> get() = licenseItemsZh
+
+    fun legalDocs(english: Boolean): List<LegalDoc> = if (english) legalDocsEn else legalDocsZh
+
+    fun licenseItems(english: Boolean): List<LicenseItem> =
+        if (english) licenseItemsEn else licenseItemsZh
+
+    fun findLegalDoc(id: String?, english: Boolean = false): LegalDoc? =
+        legalDocs(english).firstOrNull { it.id == id }
+
+    fun findLicense(id: String?, english: Boolean = false): LicenseItem? =
+        licenseItems(english).firstOrNull { it.id == id }
 }

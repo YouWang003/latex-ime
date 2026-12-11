@@ -85,6 +85,7 @@ class FormulaRenderer(
     private var textColor = KatexWebViewHelper.EXPORT_INK_COLOR
     private var caretColor = KatexWebViewHelper.LIGHT_CARET_COLOR
     private var darkTheme = false
+    private var englishUi = false
     private var bgColorInt: Int = Color.WHITE
     private var bgColorHex: String = "#FFFFFF"
     private var displayMode = true
@@ -260,6 +261,11 @@ class FormulaRenderer(
         if (previewReady) {
             KatexWebViewHelper.applyThemeColors(previewWebView, inkColor, cursorColor, isDark, bgColorHex)
         }
+    }
+
+    /** 设置预览状态胶囊语言（仅影响待定提示文本，不触碰 WebView 渲染管线）。 */
+    fun setEnglishUi(english: Boolean) {
+        englishUi = english
     }
 
     /** 设置 KaTeX 是否以行间样式（displayMode）渲染。 */
@@ -530,7 +536,7 @@ class FormulaRenderer(
         lastRenderedCursor = cur
 
         val projected = LatexPreviewProjector.project(raw, cur)
-        val hint = LatexPreviewProjector.pendingStatusHint(raw, cur)
+        val hint = LatexPreviewProjector.pendingStatusHint(raw, cur, english = englishUi)
         val rawQuoted = JSONObject.quote(raw)
         val previewQuoted = JSONObject.quote(projected)
         val hintQuoted = JSONObject.quote(hint)

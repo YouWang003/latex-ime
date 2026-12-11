@@ -64,6 +64,10 @@ class AboutDetailActivity : Activity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         when (intent.getStringExtra(EXTRA_MODE)) {
@@ -85,7 +89,8 @@ class AboutDetailActivity : Activity() {
         applyCardOutline(listCard)
         val inflater = LayoutInflater.from(this)
 
-        AboutContent.legalDocs.forEachIndexed { index, doc ->
+        val english = LocaleHelper.isEnglish(this)
+        AboutContent.legalDocs(english).forEachIndexed { index, doc ->
             if (index > 0) {
                 listCard.addView(createHairlineDivider(startDp = 56f, endDp = 20f))
             }
@@ -107,7 +112,8 @@ class AboutDetailActivity : Activity() {
         applyCardOutline(listCard)
         val inflater = LayoutInflater.from(this)
 
-        AboutContent.licenseItems.forEachIndexed { index, item ->
+        val english = LocaleHelper.isEnglish(this)
+        AboutContent.licenseItems(english).forEachIndexed { index, item ->
             if (index > 0) {
                 listCard.addView(createHairlineDivider(startDp = 20f, endDp = 20f))
             }
@@ -120,7 +126,8 @@ class AboutDetailActivity : Activity() {
     }
 
     private fun showLegalDoc(docId: String?) {
-        val doc = AboutContent.findLegalDoc(docId) ?: run {
+        val english = LocaleHelper.isEnglish(this)
+        val doc = AboutContent.findLegalDoc(docId, english) ?: run {
             finish()
             return
         }
@@ -129,12 +136,13 @@ class AboutDetailActivity : Activity() {
         findViewById<TextView>(R.id.txtReaderTitle).text = doc.title
         findViewById<View>(R.id.readerMetaCard).visibility = View.GONE
         findViewById<TextView>(R.id.txtReaderSubtitle).text =
-            "${doc.subtitle}\n更新与生效日期：${doc.updatedDate}"
+            "${doc.subtitle}\n${getString(R.string.about_updated_date_fmt, doc.updatedDate)}"
         findViewById<TextView>(R.id.txtReaderBody).text = doc.body
     }
 
     private fun showLicenseDetail(licenseId: String?) {
-        val item = AboutContent.findLicense(licenseId) ?: run {
+        val english = LocaleHelper.isEnglish(this)
+        val item = AboutContent.findLicense(licenseId, english) ?: run {
             finish()
             return
         }

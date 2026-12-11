@@ -21,7 +21,7 @@ import android.widget.TextView
  * - 右侧：4 列垂直滚动圆角卡片网格（[GridView] ViewHolder 复用 + 按压微缩放反馈）。
  */
 class SymbolPanelController(
-    private val context: Context,
+    private var context: Context,
     private val inflater: LayoutInflater,
     private val categoryScroll: ScrollView,
     private val categoryBar: LinearLayout,
@@ -44,6 +44,7 @@ class SymbolPanelController(
     var selectedCategory: Int = 0
         private set
 
+    private var isEnglish: Boolean = LocaleHelper.isEnglish(context)
     private val adapter = SymbolGridAdapter()
 
     fun build(initialCategory: Int = 0, locked: Boolean = false) {
@@ -53,7 +54,7 @@ class SymbolPanelController(
 
         categories.forEachIndexed { index, category ->
             val tab = inflater.inflate(R.layout.item_category_tab, categoryBar, false) as TextView
-            tab.text = category.title
+            tab.text = category.displayTitle(isEnglish)
             tab.layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 context.resources.getDimensionPixelSize(R.dimen.symbol_category_height)
@@ -114,6 +115,21 @@ class SymbolPanelController(
         applyCategoryStyles()
         updateLockState(locked)
         btnReturn.setTextColor(color(R.color.key_text_func))
+        adapter.notifyDataSetChanged()
+    }
+
+    fun updateLocale(localizedContext: Context, locked: Boolean) {
+        context = localizedContext
+        isEnglish = LocaleHelper.isEnglish(localizedContext)
+        val categories = LatexSymbols.categories
+        for (i in 0 until categoryBar.childCount) {
+            val tab = categoryBar.getChildAt(i) as? TextView ?: continue
+            if (i < categories.size) {
+                tab.text = categories[i].displayTitle(isEnglish)
+            }
+        }
+        btnReturn.text = context.getString(R.string.symbol_return)
+        updateLockState(locked)
         adapter.notifyDataSetChanged()
     }
 
@@ -197,13 +213,14 @@ class SymbolPanelController(
             }
 
             val key = items[position]
+            val label = key.displayLabel(isEnglish)
             cell.tag = key
             cell.animate().cancel()
             cell.scaleX = 1f
             cell.scaleY = 1f
-            cell.text = key.label
+            cell.text = label
             cell.setTextColor(color(R.color.key_text))
-            cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, resolveTextSizeSp(key.label))
+            cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, resolveTextSizeSp(label))
             return cell
         }
 

@@ -98,6 +98,10 @@ class LatexPreviewProjectorTest {
             LatexPreviewProjector.pendingStatusHint("\\c", 2)
         )
         assertEquals(
+            "Typing \\c…",
+            LatexPreviewProjector.pendingStatusHint("\\c", 2, english = true)
+        )
+        assertEquals(
             LatexPreviewProjector.PendingState.INCOMPLETE_COMMAND,
             LatexPreviewProjector.classifyPendingState("a + \\fr", 7)
         )
@@ -108,6 +112,14 @@ class LatexPreviewProjectorTest {
         assertEquals(
             "等待闭合…",
             LatexPreviewProjector.pendingStatusHint("\\frac{1}{2", 10)
+        )
+        assertEquals(
+            "Unclosed…",
+            LatexPreviewProjector.pendingStatusHint("\\frac{1}{2", 10, english = true)
+        )
+        assertEquals(
+            "Incomplete",
+            LatexPreviewProjector.pendingStatusHint("a+b", 3, english = true)
         )
         assertEquals(
             LatexPreviewProjector.PendingState.UNCLOSED_SYNTAX,

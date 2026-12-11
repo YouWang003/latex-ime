@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LaTeX IME</string>
+    <string name="ime_name">LaTeX IME</string>
+    <string name="subtype_label">LaTeX Math Keyboard</string>
+    <string name="settings_title">LaTeX IME Settings</string>
+
+    <!-- Top workspace -->
+    <string name="preview_placeholder">Live LaTeX preview\nType commands like \\frac{a}{b} or \\fr for completions</string>
+    <string name="btn_output">Send</string>
+    <string name="btn_output_inline">Send $</string>
+    <string name="btn_output_display">Send $$</string>
+    <string name="btn_output_raw">Send</string>
+    <string name="btn_image">Image</string>
+    <string name="btn_share">Share formula image</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_undo">Undo</string>
+    <string name="btn_next_slot">⇥</string>
+    <string name="btn_close_completion">Dismiss suggestions</string>
+    <string name="hint_empty">Empty buffer — start typing</string>
+
+    <!-- Tabs -->
+    <string name="tab_letters">Letters</string>
+    <string name="tab_symbols">Symbols</string>
+    <string name="tab_history">History</string>
+
+    <!-- Symbol panel -->
+    <string name="symbol_return">Back</string>
+    <string name="symbol_lock">Lock symbol panel</string>
+    <string name="symbol_unlock">Unlock symbol panel</string>
+
+    <!-- History panel -->
+    <string name="history_filter_all">Recent</string>
+    <string name="history_filter_fav">Starred</string>
+    <string name="history_clear">Clear</string>
+    <string name="history_lock">Lock history panel</string>
+    <string name="history_unlock">Unlock history panel</string>
+    <string name="history_empty_recent">No recent formulas — committed or exported items appear here</string>
+    <string name="history_empty_fav">No starred formulas — tap the star icon to save favorites</string>
+
+    <!-- Function keys -->
+    <string name="key_shift">⇧</string>
+    <string name="key_shift_locked">⇪</string>
+    <string name="key_backspace">⌫</string>
+    <string name="key_space">LaTeX</string>
+    <string name="key_numpad">123</string>
+    <string name="key_abc">ABC</string>
+    <string name="key_switch_ime">⌨</string>
+    <string name="key_cursor_left">←</string>
+    <string name="key_cursor_right">→</string>
+    <string name="key_enter">⏎</string>
+    <string name="key_enter_newline">\\\\</string>
+    <string name="key_enter_send">Send</string>
+    <string name="key_enter_search">Search</string>
+    <string name="key_enter_go">Go</string>
+    <string name="key_enter_done">Done</string>
+    <string name="key_enter_next">Next</string>
+
+    <!-- Toasts -->
+    <string name="toast_output_empty">Buffer is empty</string>
+    <string name="toast_output_done">Committed %1$d chars</string>
+    <string name="toast_output_no_target">No active input field</string>
+    <string name="toast_output_failed">Failed to commit text</string>
+    <string name="toast_image_copied">Formula image copied to clipboard</string>
+    <string name="toast_image_shared">Share sheet opened</string>
+    <string name="toast_image_busy">Rendering formula image…</string>
+    <string name="toast_image_failed">Failed to export formula image</string>
+    <string name="toast_share_failed">No compatible app to share</string>
+    <string name="toast_render_loading">Loading renderer…</string>
+    <string name="toast_cleared">Buffer cleared</string>
+    <string name="toast_undone">Undone</string>
+    <string name="toast_redone">Redone</string>
+    <string name="toast_wrap_on">Wrap output with $ ... $</string>
+    <string name="toast_wrap_off">Output raw LaTeX (no $)</string>
+    <string name="toast_delimiter_inline">Delimiters: $ ... $</string>
+    <string name="toast_delimiter_display">Delimiters: $$ ... $$</string>
+    <string name="toast_delimiter_raw">Raw LaTeX (no delimiters)</string>
+    <string name="toast_bg_white">Export background: White</string>
+    <string name="toast_bg_transparent">Export background: Transparent</string>
+
+    <!-- Settings -->
+    <string name="settings_section_input">Input &amp; Output</string>
+    <string name="settings_delimiter">Output Delimiters</string>
+    <string name="settings_delimiter_inline">Inline math ($ ... $)</string>
+    <string name="settings_delimiter_display">Display math ($$ ... $$)</string>
+    <string name="settings_delimiter_raw">Raw LaTeX source (no delimiters)</string>
+    <string name="settings_wrap_dollar">Wrap output with $ ... $</string>
+    <string name="settings_wrap_dollar_desc">Turn off to commit raw LaTeX source for .tex documents</string>
+    <string name="settings_display_preview">Display-Style Preview</string>
+    <string name="settings_display_preview_desc">Render fractions, sums, and integrals in spacious display layout</string>
+    <string name="settings_haptic">Haptic Feedback</string>
+    <string name="settings_haptic_desc">Short vibration on each key press</string>
+    <string name="settings_section_image">Image Export</string>
+    <string name="settings_transparent">Transparent PNG Background</string>
+    <string name="settings_transparent_desc">Off by default (opaque white) for clean rendering in chat apps</string>
+    <string name="settings_keep_gallery">Keep All Exported Images</string>
+    <string name="settings_keep_gallery_desc">When off, only the 10 most recent exports are kept in gallery</string>
+    <string name="settings_scale">Export Scale</string>
+    <string name="settings_scale_desc">Render multiplier over screen density (1.0x – 8.0x)</string>
+    <string name="settings_section_ime">Setup</string>
+    <string name="settings_enable_hint">Enable \"LaTeX IME\" in System Settings → Languages &amp; Input, then switch via the ⌨ key.</string>
+    <string name="settings_open_ime">Input Method Settings</string>
+    <string name="settings_pick_ime">Switch Keyboard</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_desc">Display language for settings and keyboard</string>
+    <string name="settings_language_dialog_title">Choose Language</string>
+    <string name="lang_system">Follow System</string>
+    <string name="lang_zh">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_app">About LaTeX IME</string>
+
+    <!-- Structure context bar -->
+    <string name="ctx_rows_fmt">%1$d rows</string>
+    <string name="ctx_cancel">Cancel</string>
+    <string name="ctx_row_up">Row↑</string>
+    <string name="ctx_row_down">Row↓</string>
+    <string name="ctx_add_row">+Row</string>
+    <string name="ctx_add_col">+Col</string>
+    <string name="ctx_del_row">-Row</string>
+    <string name="ctx_del_col">-Col</string>
+    <string name="ctx_cycle_delim">Delim</string>
+    <string name="ctx_sub">Sub _</string>
+    <string name="ctx_sup">Sup ^</string>
+    <string name="ctx_add_root_index">+Root[n]</string>
+    <string name="ctx_root_index">Root[n]</string>
+
+    <!-- About, Legal & Licenses -->
+    <string name="about_title">About</string>
+    <string name="about_back">Back</string>
+    <string name="about_tagline">100% offline LaTeX math keyboard for Android</string>
+    <string name="about_updated_date_fmt">Effective &amp; Updated: %1$s</string>
+    <string name="about_legal_title">Legal &amp; Notices</string>
+    <string name="about_legal_desc">Terms of Use, Disclaimer &amp; Privacy Policy</string>
+    <string name="about_legal_subtitle">Read the full Terms of Use, Disclaimer, and Privacy Policy.</string>
+    <string name="about_licenses_title">Open Source Licenses</string>
+    <string name="about_licenses_desc">Acknowledgements for bundled &amp; referenced projects</string>
+    <string name="about_licenses_subtitle">LaTeX IME uses or references the following open-source projects. Grateful thanks to all contributors.</string>
+    <string name="about_offline_title">Runs 100% Locally Offline</string>
+    <string name="about_offline_desc">No network permissions requested; editing, preview, history, and image export stay on your device</string>
+    <string name="about_copy_url">Copy URL</string>
+    <string name="about_open_url">Open in Browser</string>
+    <string name="about_url_copied">Project URL copied</string>
+    <string name="about_open_url_failed">No browser app found</string>
+</resources>

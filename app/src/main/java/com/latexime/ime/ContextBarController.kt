@@ -13,7 +13,7 @@ import android.widget.TextView
  * 通过签名比对跳过无变化重建，并复用子 Chip 视图，避免高频打字期间反复销毁与膨胀 XML。
  */
 class ContextBarController(
-    private val context: Context,
+    private var context: Context,
     private val inflater: LayoutInflater,
     private val scroll: HorizontalScrollView,
     private val bar: LinearLayout,
@@ -34,6 +34,11 @@ class ContextBarController(
 
     fun clearPendingMatrixPicker() {
         pendingMatrixPickerEnv = null
+    }
+
+    fun updateLocale(localizedContext: Context) {
+        context = localizedContext
+        lastSignature = null
     }
 
     fun openMatrixPicker(env: String, buffer: LatexBuffer) {
@@ -85,7 +90,7 @@ class ContextBarController(
         val actions = ArrayList<ChipAction>(8)
         if (env == "cases" || env == "aligned") {
             for (rows in listOf(2, 3, 4)) {
-                actions.add(ChipAction("${rows}行") {
+                actions.add(ChipAction(context.getString(R.string.ctx_rows_fmt, rows)) {
                     pendingMatrixPickerEnv = null
                     onDismissCompletion()
                     val cols = if (env == "cases") 2 else 1
@@ -103,7 +108,7 @@ class ContextBarController(
                 })
             }
         }
-        actions.add(ChipAction("取消") {
+        actions.add(ChipAction(context.getString(R.string.ctx_cancel)) {
             pendingMatrixPickerEnv = null
             update(buffer, force = true)
         })
@@ -118,7 +123,7 @@ class ContextBarController(
         when (ctx) {
             is LatexStructureHelper.StructureContext.MatrixContext -> {
                 if (ctx.rowIndex > 0) {
-                    actions.add(ChipAction("↑行") {
+                    actions.add(ChipAction(context.getString(R.string.ctx_row_up)) {
                         val hadCompletion = onDismissCompletion()
                         val target = LatexStructureHelper.moveMatrixCellVertical(buffer.text, buffer.cursor, -1)
                         if (target != null && buffer.setCursor(target)) {
@@ -130,7 +135,7 @@ class ContextBarController(
                     })
                 }
                 if (ctx.rowIndex < ctx.rowCount - 1) {
-                    actions.add(ChipAction("↓行") {
+                    actions.add(ChipAction(context.getString(R.string.ctx_row_down)) {
                         val hadCompletion = onDismissCompletion()
                         val target = LatexStructureHelper.moveMatrixCellVertical(buffer.text, buffer.cursor, 1)
                         if (target != null && buffer.setCursor(target)) {
@@ -140,36 +145,36 @@ class ContextBarController(
                         }
                     })
                 }
-                actions.add(ChipAction("+行") {
+                actions.add(ChipAction(context.getString(R.string.ctx_add_row)) {
                     applyStructureEdit(buffer, LatexStructureHelper.addMatrixRowBelow(buffer.text, buffer.cursor))
                 })
                 if (ctx.supportsColumnOps) {
-                    actions.add(ChipAction("+列") {
+                    actions.add(ChipAction(context.getString(R.string.ctx_add_col)) {
                         applyStructureEdit(buffer, LatexStructureHelper.addMatrixColRight(buffer.text, buffer.cursor))
                     })
                 }
                 if (ctx.rowCount > 1) {
-                    actions.add(ChipAction("-行") {
+                    actions.add(ChipAction(context.getString(R.string.ctx_del_row)) {
                         applyStructureEdit(buffer, LatexStructureHelper.removeMatrixRow(buffer.text, buffer.cursor))
                     })
                 }
                 if (ctx.supportsColumnOps && ctx.colCount > 1) {
-                    actions.add(ChipAction("-列") {
+                    actions.add(ChipAction(context.getString(R.string.ctx_del_col)) {
                         applyStructureEdit(buffer, LatexStructureHelper.removeMatrixCol(buffer.text, buffer.cursor))
                     })
                 }
                 if (ctx.supportsColumnOps) {
-                    actions.add(ChipAction("换括号") {
+                    actions.add(ChipAction(context.getString(R.string.ctx_cycle_delim)) {
                         applyStructureEdit(buffer, LatexStructureHelper.cycleMatrixEnv(buffer.text, buffer.cursor))
                     })
                 }
             }
             is LatexStructureHelper.StructureContext.BigOpContext -> {
-                actions.add(ChipAction("下限 _") {
+                actions.add(ChipAction(context.getString(R.string.ctx_sub)) {
                     applyStructureEdit(buffer, LatexStructureHelper.focusOrAddSub(buffer.text, buffer.cursor))
                 })
                 if (ctx.op != "\\lim") {
-                    actions.add(ChipAction("上限 ^") {
+                    actions.add(ChipAction(context.getString(R.string.ctx_sup)) {
                         applyStructureEdit(buffer, LatexStructureHelper.focusOrAddSup(buffer.text, buffer.cursor))
                     })
                 }
@@ -210,7 +215,9 @@ class ContextBarController(
                 }
             }
             is LatexStructureHelper.StructureContext.SqrtContext -> {
-                val label = if (ctx.indexRange == null) "+根次[n]" else "根次[n]"
+                val label = context.getString(
+                    if (ctx.indexRange == null) R.string.ctx_add_root_index else R.string.ctx_root_index
+                )
                 actions.add(ChipAction(label) {
                     applyStructureEdit(buffer, LatexStructureHelper.focusOrAddRootIndex(buffer.text, buffer.cursor))
                 })

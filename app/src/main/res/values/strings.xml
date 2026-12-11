@@ -101,13 +101,35 @@
     <string name="settings_enable_hint">在系统「设置 → 语言和输入法」中启用「LaTeX 输入法」，然后用键盘左下角的 ⌨ 键切换。</string>
     <string name="settings_open_ime">打开输入法设置</string>
     <string name="settings_pick_ime">选择输入法</string>
+    <string name="settings_language">界面语言</string>
+    <string name="settings_language_desc">设置页与键盘显示语言</string>
+    <string name="settings_language_dialog_title">选择语言</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_zh">简体中文</string>
+    <string name="lang_en">English</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_about_app">关于 LaTeX 输入法</string>
+
+    <!-- 结构上下文操作条 -->
+    <string name="ctx_rows_fmt">%1$d行</string>
+    <string name="ctx_cancel">取消</string>
+    <string name="ctx_row_up">↑行</string>
+    <string name="ctx_row_down">↓行</string>
+    <string name="ctx_add_row">+行</string>
+    <string name="ctx_add_col">+列</string>
+    <string name="ctx_del_row">-行</string>
+    <string name="ctx_del_col">-列</string>
+    <string name="ctx_cycle_delim">换括号</string>
+    <string name="ctx_sub">下限 _</string>
+    <string name="ctx_sup">上限 ^</string>
+    <string name="ctx_add_root_index">+根次[n]</string>
+    <string name="ctx_root_index">根次[n]</string>
 
     <!-- 关于、协议与开源许可证 -->
     <string name="about_title">关于</string>
     <string name="about_back">返回</string>
     <string name="about_tagline">完全离线的 LaTeX 数学公式输入法</string>
+    <string name="about_updated_date_fmt">更新与生效日期：%1$s</string>
     <string name="about_legal_title">协议与声明</string>
     <string name="about_legal_desc">用户协议、免责声明与隐私政策</string>
     <string name="about_legal_subtitle">在此查看用户协议、免责声明与隐私政策全文。</string>

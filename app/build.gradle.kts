@@ -67,7 +67,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            // 优先使用环境变量 SIGNING_PROPERTIES_FILE、本地 keystore.properties 或上级目录共享 *.signing.properties，否则回退 debug 签名。
+            // 配置了签名属性文件时使用正式签名，否则回退至 debug 签名。
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

@@ -8,7 +8,7 @@ buildscript {
     }
     configurations.all {
         resolutionStrategy {
-            // 本机离线缓存只有 Kotlin 2.4.20，把 AGP 内置 Kotlin 的 2.2.10 依赖统一提升。
+            // 对齐 AGP 内置的 Kotlin 依赖版本至 2.4.20。
             force("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20")
             force("org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.4.20")
             force("org.jetbrains.kotlin:kotlin-gradle-plugin-annotations:2.4.20")

@@ -1,10 +1,10 @@
-# LaTeX 专用 Android 输入法
+# LaTeX 输入法
 
-一个面向数学公式输入的 Android IME：键盘上敲的是 LaTeX，看到的是排版好的公式，一键把标准 LaTeX 或高清公式图片送到当前应用。
+一款专为数学公式录入设计的离线 Android 输入法：输入 LaTeX 源码，实时渲染排版预览，支持一键发送源码或高清公式图片到当前应用。
 
-- **语言**：Kotlin（零第三方运行时依赖）
-- **UI**：传统 Android XML Layouts + 原生自定义视图，采用 Miuix 浅色珍珠灰 / OLED 纯黑深浅双主题
-- **公式引擎**：本地离线 KaTeX 0.16.47（`assets/katex/`，20 个 `.woff2` 字体），无任何网络请求
+- **纯原生实现**：Kotlin 编写，零第三方运行时依赖
+- **双色主题**：采用 Miuix 浅色珍珠灰与 OLED 纯黑深色主题，跟随系统自适应切换
+- **完全离线**：内置 KaTeX 0.16.47 与全套数学字体，不申请网络权限
 
 ---
 
@@ -12,87 +12,76 @@
 
 ### 顶部工作区（实时预览 + 输出 / 转图 / 分享）
 
-| 功能 | 实现 |
-| --- | --- |
-| 内部缓冲区 | `LatexBuffer`：`StringBuilder` + 光标 + Undo/Redo（700ms 连续单字符合并，上限 128 步） |
-| 实时渲染 | 顶部 `previewWebView` 载入 `https://latexime.local/preview.html`，KaTeX 等比自适应缩放（最低 0.52x），超宽可横向滚动 |
-| 可视化光标与空槽 | 零宽高锚点 `\htmlId{ime-caret-anchor}{}` + 独立覆盖层 `#caretOverlay`；`{}` 与矩阵空格投影为虚线空槽，支持点击公式调整光标 |
-| 优雅降级 | 未完成命令或未闭合括号期间柔化保留上一帧合法公式并显示状态胶囊，绝不闪烁红字报错 |
-| 多行源码栏 | `MaxHeightScrollView` 自适应 1–3 行等宽源码，高亮光标位置与成对括号，支持点击源码定位 |
-| 结构上下文条 | 光标进入矩阵/分段函数、积分/求和/极限或 `\sqrt` 时自动展开上下文快捷操作（增删行列、换括号、预设上下限、`dx/dt`、根次） |
-| 一键输出 | 右侧「输出」按钮 → `currentInputConnection.commitText()`；长按切换行内 `$...$` / 行间 `$$...$$` / 纯源码三态 |
-| 高清转图与分享 | 「转图」/「分享」按需懒加载独立 `exportWebView` 渲染，后台按行扫描墨迹裁边 + 20dp 留白，默认不透明纯白 PNG（长按切透明底） |
+- **实时预览与光标定位**：内置离线 KaTeX 渲染，公式等比自适应缩放（超宽支持横向滑动）；支持显示可视化光标与虚线空槽，点击公式区域即可直接移动光标。
+- **平滑容错降级**：命令尚未敲完或括号未闭合时柔和保留上一帧公式并提示输入状态，避免闪烁红字报错。
+- **多行源码与结构辅助**：自适应 1–3 行等宽源码栏支持括号高亮与点击定位；光标位于矩阵、分段函数、积分、求和、极限或根号内时，自动展开增删行列、换括号、上下限、微分及根次等快捷操作条。
+- **一键输出**：点击「输出」将公式提交至当前输入框，长按切换行内 `$...$`、行间 `$$...$$` 或纯源码三种格式。
+- **高清转图与分享**：点击「转图」复制高清 PNG 到剪贴板，或通过「分享」调用系统分享面板；支持自动裁边留白与长按切换白底 / 透明底，可在设置页调节 `1.0x–8.0x` 分辨率倍率。
 
 ### 键盘面板
 
-- **字母盘**：4 行舒展 QWERTY 布局（首行 `q–p` 带 `1–0` 右上角标与长按速输），高频 LaTeX 标点支持长按副字符，三态 Shift，`⌫` 支持长按加速连删（空缓冲自动退化删宿主内容），输入 `\命令` 主动触发离线补全栏。
-- **数字九宫格**：左下角 `123` / `ABC` 零跳动切换 4×6 九宫格数字与运算盘。
-- **数学符号面板**：左侧 `70dp` 竖栏（9 个 2 字分类：`常用`、`希腊`、`微积`、`结构`、`关系`、`箭头`、`修饰`、`集合`、`数集`）+ 右侧 4 列垂直滚动圆角卡片网格，支持面板锁定与智能包裹前一项（如先敲 `x` 再点分式/根号自动变成 `\frac{x}{}` / `\sqrt{x}`）。
-- **历史与收藏面板**：自动记录最近输出/导图公式，支持收藏星标与独立面板锁定。
-- **常驻底行**：`⌨`（切输入法）/ `123` / `←` / 空格（左右滑动控光标）/ `→` / 情境 `⏎`（缓冲非空输入 `\\`，缓冲空时适配发送/搜索/完成等动作）。
+- **字母与数字盘**：4 行舒展 QWERTY 布局（首行带 `1–0` 上标长按速输，高频标点支持长按副字符），支持三态 Shift、长按加速退格以及输入 `\命令` 触发离线补全；左下角一键零跳动切换 `123` 九宫格数字运算盘。
+- **数学符号面板**：左侧 `70dp` 分类竖栏（9 类共 212 枚常用符号与模板）+ 右侧 4 列滚动卡片网格，支持面板锁定与智能包裹前一项（如先输入 `x` 再点分式/根号自动生成 `\frac{x}{}` / `\sqrt{x}`）。
+- **历史与收藏**：自动记录最近输出或导出的公式，支持星标收藏与面板锁定。
+- **常驻底行**：提供输入法切换、数字盘切换、左右光标键、空格滑动移光标及情境回车键。
 
 ---
 
 ## 2. 目录结构
 
-```
+```text
 latex-ime/
-├─ build.gradle.kts                     # 根：AGP 9.4.1 + 离线 Kotlin 2.4.20 版本对齐
+├─ build.gradle.kts                     # AGP 9.4.1 与 Kotlin 版本对齐配置
 ├─ settings.gradle.kts
 ├─ gradle.properties
-├─ gradlew / gradlew.bat                # Gradle 9.7.1 wrapper
+├─ LICENSE / THIRD_PARTY_NOTICES.md
 └─ app/
-   ├─ build.gradle.kts                  # Release 开启 R8 压缩与资源裁剪
+   ├─ build.gradle.kts                  # 构建与 Release R8 压缩配置
    ├─ proguard-rules.pro
    └─ src/main/
-      ├─ AndroidManifest.xml            # IME service / 设置页 / 只读剪贴板 provider
-      ├─ assets/katex/                  # katex.min.js + katex.min.css + 20 .woff2 字体 + preview.html
+      ├─ AndroidManifest.xml            # IME 服务、设置/关于页与只读图片 Provider
+      ├─ assets/katex/                  # 离线 KaTeX 资源、字体（.woff2）与预览页
       ├─ java/com/latexime/ime/
-      │  ├─ LaTeXImeService.kt          # IME 主服务与生命周期调度
-      │  ├─ LatexRegistry.kt            # 矩阵环境、大算子与不可包裹命令共享注册表
-      │  ├─ LatexBuffer.kt              # 内部缓冲区、光标、锚点、Undo/Redo 与槽位跳转
-      │  ├─ LatexPreviewProjector.kt    # 预览富标记投影（零宽高光标/空槽/点击映射）与待定态分析
-      │  ├─ LatexStructureHelper.kt     # 最内层结构识别（矩阵/大算子/根号）与智能包裹
-      │  ├─ LatexCompleter.kt           # 离线 LaTeX 命令自动补全引擎（预排序）
-      │  ├─ LatexSymbols.kt             # 9 分类 × 4 列对齐数学符号与模板数据
-      │  ├─ PanelStateController.kt     # 主面板模式与符号/历史锁定状态机
-      │  ├─ RepeatController.kt         # 长按连发控制器（退格 / 光标键共用）
-      │  ├─ KeyPopupController.kt       # 按键按压放大气泡预览控制器
+      │  ├─ LaTeXImeService.kt          # 输入法主服务与生命周期调度
+      │  ├─ LatexBuffer.kt              # 内部缓冲区、光标、Undo/Redo 与槽位跳转
+      │  ├─ LatexRegistry.kt            # 矩阵环境、大算子与结构命令注册表
+      │  ├─ LatexPreviewProjector.kt    # 预览标记投影、空槽与点击坐标映射
+      │  ├─ LatexStructureHelper.kt     # 上下文结构识别与智能包裹前项
+      │  ├─ LatexCompleter.kt           # 离线 LaTeX 命令补全引擎
+      │  ├─ LatexSymbols.kt             # 数学符号分类与模板定义
+      │  ├─ PanelStateController.kt     # 面板切换与锁定状态机
       │  ├─ ContextBarController.kt     # 结构上下文操作条与矩阵维度选择器
-      │  ├─ CompletionBarController.kt  # 命令补全条与门控状态控制器
-      │  ├─ HintBarController.kt        # 多行源码栏渲染、括号高亮与点击定位
-      │  ├─ SymbolPanelController.kt    # 符号面板竖栏 + GridView 4 列卡片控制器
-      │  ├─ HistoryPanelController.kt   # 历史与收藏 ListView 面板控制器
-      │  ├─ KeyButtonView.kt            # 带右上角长按角标的自定义按键
-      │  ├─ MaxHeightScrollView.kt      # 最大高度受限的源码滚动容器
-      │  ├─ FormulaRenderer.kt          # 离线 KaTeX 双 WebView 隔离 + 懒加载高清导图
-      │  ├─ FormulaExporter.kt          # 后台按行裁边、白底合成、剪贴板/分享交付
-      │  ├─ FormulaImageStore.kt        # PNG 落地：MediaStore（含自动清理）+ 缓存兜底
-      │  ├─ FormulaImageProvider.kt     # 只读防穿越 ContentProvider
-      │  ├─ FormulaHistoryStore.kt      # 历史与收藏持久化
-      │  ├─ Prefs.kt                    # SharedPreferences 配置封装
-      │  └─ SettingsActivity.kt         # Miuix 设置页与启用引导
-      └─ res/                           # XML 布局、Miuix 浅/深色配色与矢量图标
+      │  ├─ CompletionBarController.kt  # 命令补全条控制器
+      │  ├─ HintBarController.kt        # 多行源码栏渲染与点击定位
+      │  ├─ SymbolPanelController.kt    # 数学符号面板控制器
+      │  ├─ HistoryPanelController.kt   # 历史与收藏面板控制器
+      │  ├─ KeyPopupController.kt / RepeatController.kt
+      │  ├─ KeyButtonView.kt / MaxHeightScrollView.kt / PreviewContainerView.kt
+      │  ├─ FormulaRenderer.kt          # 离线预览 WebView 调度
+      │  ├─ FormulaExportCapturer.kt    # 按需懒加载独立导出截屏
+      │  ├─ KatexWebViewHelper.kt       # WebView 安全配置与离线资源拦截
+      │  ├─ FormulaExporter.kt / FormulaImageStore.kt / FormulaImageProvider.kt
+      │  ├─ FormulaHistoryStore.kt / Prefs.kt
+      │  └─ SettingsActivity.kt / AboutActivity.kt / AboutDetailActivity.kt / AboutContent.kt
+      └─ res/                           # XML 布局、双色主题配色与矢量图标
 ```
 
 ---
 
 ## 3. 构建与测试
 
-环境：JDK 17、Android SDK（compileSdk 36 / buildTools 37.0.0）、Gradle 9.7.1。
+环境要求：JDK 17、Android SDK（`compileSdk 36` / `buildTools 37.0.0`）、Gradle 9.7.1。
 
 ```bash
-# 运行 JVM 单元测试
+# 运行单元测试
 ./gradlew :app:testDebugUnitTest
 
-# 调试包
+# 构建调试包
 ./gradlew :app:assembleDebug
 
-# 发布包（已开启 R8 代码与资源压缩；若根目录存在 keystore.properties 或共享签名配置则使用正式签名，否则回退 debug 签名）
+# 构建发布包（已开启 R8 代码与资源压缩；若根目录存在 keystore.properties 则使用正式签名，否则回退 debug 签名）
 ./gradlew :app:assembleRelease
 ```
-
-> 本机离线构建说明：AGP 9.4.1 内置 Kotlin，根 `build.gradle.kts` 将 Kotlin 相关依赖统一 force 到缓存中的 `2.4.20`，离线环境下构建需附带 `--offline`。
 
 ---
 
@@ -102,18 +91,12 @@ latex-ime/
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-1. 打开桌面「LaTeX 输入法」设置页，点击「打开输入法设置」并启用 **LaTeX 输入法**；
-2. 点击「选择输入法」切换，或在使用其他输入法时点左下角 `⌨` 切换过来；
-3. 在任意输入框输入公式，点右侧「输出」发送源码（长按切换 `$...$` / `$$...$$` / 纯源码），或点「转图」/「分享」导出高清 PNG（长按切换白底/透明底，设置页可调 1.0x–8.0x 倍率及相册保留策略）。
+1. 打开桌面「LaTeX 输入法」，点击「打开输入法设置」并启用 **LaTeX 输入法**；
+2. 点击「选择输入法」切换，或在使用其他输入法时点击底栏 `⌨` 切换过来；
+3. 输入公式后，点击右侧「输出」发送源码（长按切换定界符格式），或点击「转图」/「分享」导出高清 PNG。
 
 ---
 
-## 5. 开源协议 / License
+## 5. License
 
-- 本项目原创源代码与界面资源采用 **[MIT License](LICENSE)** 开源。
-- 随项目打包的第三方离线资源及参考项目保留其各自的原始开源协议（不适用本项目 MIT 版权覆盖）：
-  - `assets/katex/`（KaTeX `0.16.47` 脚本与样式）：**MIT**
-  - `assets/katex/fonts/`（KaTeX 数学排版字体 `.woff2`）：**SIL OFL-1.1**
-- 完整第三方声明与许可证归属请见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**。
-
-> Original source code in this repository is licensed under the [MIT License](LICENSE). Bundled third-party assets (`app/src/main/assets/katex/` under MIT and `app/src/main/assets/katex/fonts/` under SIL OFL-1.1) and platform references remain subject to their respective upstream licenses as documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+本项目原创源代码与界面资源基于 **[MIT License](LICENSE)** 开源；随仓库打包的 KaTeX 资源（MIT）、数学字体（SIL OFL-1.1）及上游开源参考各自适用其原始许可协议，详见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**。

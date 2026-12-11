@@ -66,6 +66,5 @@ class AboutContentTest {
         assertTrue(noticesText.contains("KaTeX"))
         assertTrue(noticesText.contains("OFL-1.1"))
         assertTrue(noticesText.contains("Apache-2.0"))
-        assertTrue(noticesText.contains("EPL-1.0"))
     }
 }

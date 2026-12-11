@@ -1,10 +1,13 @@
 package com.latexime.ime
 
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
 
 class LatexConsistencyTest {
 
@@ -81,5 +84,71 @@ class LatexConsistencyTest {
             "#out.is-stale 应使用 var(--stale-ink) 柔化前景色",
             block.contains("var(--stale-ink)")
         )
+    }
+
+    @Test
+    fun landscapeLayoutsKeepViewIdsAndCompactHeight() {
+        val portInput = resolveProjectFile("src/main/res/layout/input_view.xml")
+        val landInput = resolveProjectFile("src/main/res/layout-land/input_view.xml")
+        val portSymbols = resolveProjectFile("src/main/res/layout/layout_symbols.xml")
+        val landSymbols = resolveProjectFile("src/main/res/layout-land/layout_symbols.xml")
+        val landDimens = resolveProjectFile("src/main/res/values-land/dimens.xml")
+        val imeService = resolveProjectFile("src/main/java/com/latexime/ime/LaTeXImeService.kt")
+
+        assertEquals(
+            "横屏与竖屏 input_view.xml 的视图 ID 集合必须完全一致",
+            extractIds(portInput),
+            extractIds(landInput)
+        )
+        assertEquals(
+            "横屏与竖屏 layout_symbols.xml 的视图 ID 集合必须完全一致",
+            extractIds(portSymbols),
+            extractIds(landSymbols)
+        )
+
+        val dimens = parseDpDimens(landDimens)
+        val staticHeightDp =
+            dimens.getValue("kb_vertical_padding") * 2 +
+                dimens.getValue("preview_height") +
+                dimens.getValue("hint_min_height") +
+                dimens.getValue("panel_content_height") +
+                dimens.getValue("key_height_bottom") +
+                11
+        assertTrue(
+            "横屏键盘静态总高 ($staticHeightDp dp) 应控制在 280dp 以内以适配 360dp 矮屏",
+            staticHeightDp <= 280
+        )
+
+        val serviceCode = imeService.readText()
+        assertTrue(
+            "onConfigurationChanged 应检测 newConfig.orientation 与 lastOrientation 变化",
+            serviceCode.contains("newConfig.orientation") && serviceCode.contains("lastOrientation")
+        )
+    }
+
+    private fun resolveProjectFile(relPath: String): File {
+        val file = listOf(File(relPath), File("app/$relPath")).firstOrNull { it.isFile }
+        assertNotNull("未找到项目文件: $relPath", file)
+        return file!!
+    }
+
+    private fun extractIds(xmlFile: File): Set<String> {
+        val regex = Regex("""@\+id/([A-Za-z0-9_]+)""")
+        return regex.findAll(xmlFile.readText()).map { it.groupValues[1] }.toSet()
+    }
+
+    private fun parseDpDimens(xmlFile: File): Map<String, Int> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xmlFile)
+        val nodes = doc.getElementsByTagName("dimen")
+        val map = HashMap<String, Int>(nodes.length)
+        for (i in 0 until nodes.length) {
+            val el = nodes.item(i) as? Element ?: continue
+            val name = el.getAttribute("name")
+            val text = el.textContent?.trim().orEmpty()
+            if (name.isNotEmpty() && text.endsWith("dp")) {
+                text.removeSuffix("dp").toIntOrNull()?.let { map[name] = it }
+            }
+        }
+        return map
     }
 }

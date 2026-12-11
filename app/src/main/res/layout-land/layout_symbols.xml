@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 横屏符号面板：左侧宽竖栏（可滚分类 + 并排锁/返回）+ 右侧 8 列滚动圆角卡片网格 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/symbolsPanel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal">
+
+    <!-- 左侧竖栏：上部可滚分类 + 下部横向并排锁/返回 -->
+    <LinearLayout
+        android:layout_width="@dimen/symbol_rail_width"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tabbar"
+            android:padding="3dp">
+
+            <ScrollView
+                android:id="@+id/symbolCategoryScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/categoryBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/symbol_action_height"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/btnSymbolLock"
+                android:layout_width="32dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_key_pill"
+                android:clickable="true"
+                android:contentDescription="@string/symbol_lock"
+                android:focusable="true"
+                android:padding="7dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_lock_open" />
+
+            <TextView
+                android:id="@+id/btnSymbolReturn"
+                style="@style/Key.Func"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="@string/symbol_return"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 右侧：8 列垂直滚动符号网格 + 右下角快捷退格悬浮按钮 -->
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="6dp"
+        android:layout_weight="1">
+
+        <GridView
+            android:id="@+id/symbolGridView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:horizontalSpacing="@dimen/symbol_grid_spacing"
+            android:listSelector="@android:color/transparent"
+            android:numColumns="@integer/symbol_grid_columns"
+            android:paddingBottom="@dimen/symbol_grid_bottom_padding"
+            android:scrollbars="none"
+            android:stretchMode="columnWidth"
+            android:verticalSpacing="@dimen/symbol_grid_spacing" />
+
+        <TextView
+            android:id="@+id/btnSymbolBackspace"
+            style="@style/Key.Func"
+            android:layout_width="48dp"
+            android:layout_height="@dimen/symbol_action_height"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="2dp"
+            android:layout_marginBottom="2dp"
+            android:elevation="4dp"
+            android:text="@string/key_backspace"
+            android:textSize="14sp" />
+    </FrameLayout>
+
+</LinearLayout>

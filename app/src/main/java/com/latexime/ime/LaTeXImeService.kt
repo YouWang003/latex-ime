@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
@@ -112,6 +113,7 @@ class LaTeXImeService : InputMethodService() {
     private var lastShiftTapMs = 0L
     private var savedHistoryFavOnly = false
     private var lastNightMode: Boolean? = null
+    private var lastOrientation: Int? = null
     private var uiContext: Context = this
     private var lastLanguageTag: String? = null
     private var deadDeleteCount = 0
@@ -142,8 +144,10 @@ class LaTeXImeService : InputMethodService() {
         val view = layoutInflater.inflate(R.layout.input_view, null)
         root = view
         lastNightMode = isNightMode()
+        lastOrientation = resources.configuration.orientation
         uiContext = LocaleHelper.wrapContext(this)
         lastLanguageTag = currentLanguageKey()
+        applyDisplayCutoutInsets(view)
 
         keyPopupController = KeyPopupController(this)
         bindViews(view)
@@ -201,9 +205,14 @@ class LaTeXImeService : InputMethodService() {
         super.onConfigurationChanged(newConfig)
         val nightNow = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        if (root != null && lastNightMode != null && nightNow != lastNightMode) {
+        val nightChanged = lastNightMode != null && nightNow != lastNightMode
+        val orientationChanged = lastOrientation != null && newConfig.orientation != lastOrientation
+        if (root != null && (nightChanged || orientationChanged)) {
             savedHistoryFavOnly = historyController?.showFavoritesOnly ?: savedHistoryFavOnly
             setInputView(onCreateInputView())
+            if (isInputViewShown) {
+                renderer?.onHostShown(buffer.text, buffer.cursor)
+            }
             return
         }
         if (syncLocaleIfNeeded()) {
@@ -987,6 +996,27 @@ class LaTeXImeService : InputMethodService() {
         btnClear?.contentDescription = s(R.string.btn_clear)
         btnCloseCompletion?.contentDescription = s(R.string.btn_close_completion)
         applyModeUi(panelState.mode)
+    }
+
+    private fun applyDisplayCutoutInsets(view: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        val baseLeft = view.paddingLeft
+        val baseTop = view.paddingTop
+        val baseRight = view.paddingRight
+        val baseBottom = view.paddingBottom
+        view.setOnApplyWindowInsetsListener { v, insets ->
+            val (cutLeft, cutRight) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val dc = insets.getInsets(WindowInsets.Type.displayCutout())
+                dc.left to dc.right
+            } else {
+                @Suppress("DEPRECATION")
+                val dc = insets.displayCutout
+                (dc?.safeInsetLeft ?: 0) to (dc?.safeInsetRight ?: 0)
+            }
+            v.setPadding(baseLeft + cutLeft, baseTop, baseRight + cutRight, baseBottom)
+            insets
+        }
+        view.requestApplyInsets()
     }
 
     private fun syncLocaleIfNeeded(): Boolean {

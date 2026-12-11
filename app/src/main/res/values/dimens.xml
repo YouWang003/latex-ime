@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="kb_horizontal_padding">8dp</dimen>
+    <dimen name="kb_vertical_padding">6dp</dimen>
 
     <dimen name="preview_height">94dp</dimen>
     <dimen name="preview_radius">18dp</dimen>
     <dimen name="preview_padding">8dp</dimen>
+    <dimen name="preview_placeholder_text_size">11sp</dimen>
+
+    <dimen name="context_bar_height">30dp</dimen>
+    <dimen name="completion_row_height">30dp</dimen>
 
     <dimen name="hint_height">30dp</dimen>
     <dimen name="hint_min_height">30dp</dimen>
@@ -25,6 +30,8 @@
     <dimen name="symbol_action_height">44dp</dimen>
     <dimen name="symbol_grid_spacing">6dp</dimen>
     <dimen name="symbol_category_height">34dp</dimen>
+    <dimen name="symbol_grid_bottom_padding">54dp</dimen>
+    <dimen name="history_row_height">44dp</dimen>
     <dimen name="key_gap">2dp</dimen>
     <dimen name="key_gap_big">3dp</dimen>
     <dimen name="key_radius">10dp</dimen>

@@ -2,6 +2,7 @@ package com.latexime.ime
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.LayoutInflater
@@ -225,11 +226,22 @@ class SymbolPanelController(
             return cell
         }
 
-        private fun resolveTextSizeSp(label: String): Float = when {
-            label.length >= 4 -> 12.5f
-            label.length == 3 -> 13.5f
-            label.length == 2 -> 15.5f
-            else -> 18f
+        private fun resolveTextSizeSp(label: String): Float {
+            val isLandscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            if (isLandscape) {
+                return when {
+                    label.length >= 4 -> 11f
+                    label.length == 3 -> 12f
+                    label.length == 2 -> 13.5f
+                    else -> 15.5f
+                }
+            }
+            return when {
+                label.length >= 4 -> 12.5f
+                label.length == 3 -> 13.5f
+                label.length == 2 -> 15.5f
+                else -> 18f
+            }
         }
     }
 

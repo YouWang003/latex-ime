@@ -57,7 +57,7 @@ class AboutContentTest {
         assertNotNull("仓库根目录缺少 LICENSE 文件", licenseFile)
         val licenseText = licenseFile!!.readText()
         assertTrue(licenseText.contains("MIT License"))
-        assertTrue(licenseText.contains("LaTeX IME Contributors"))
+        assertTrue(licenseText.contains("YouWang003"))
 
         val noticesFile = listOf(File("../THIRD_PARTY_NOTICES.md"), File("THIRD_PARTY_NOTICES.md"))
             .firstOrNull { it.isFile }

@@ -3,14 +3,23 @@ import java.util.Properties
 
 apply(plugin = "com.android.application")
 
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) {
+        file.inputStream().use { load(it) }
+    }
+}
+
 val envSigningProps = System.getenv("SIGNING_PROPERTIES_FILE")?.trim().orEmpty()
-val sharedSigningProps = File(rootProject.projectDir, "../..").canonicalFile
-    .listFiles()
-    ?.firstOrNull { it.isFile && it.name.endsWith(".signing.properties") }
+val localSigningPropsPath = localProps.getProperty("signing.properties")?.trim().orEmpty()
+val localSigningPropsFile = localSigningPropsPath.takeIf { it.isNotEmpty() }?.let { raw ->
+    val candidate = File(raw)
+    if (candidate.isAbsolute) candidate else File(rootProject.projectDir, raw).canonicalFile
+}
 val signingPropsFile = listOfNotNull(
     envSigningProps.takeIf { it.isNotEmpty() }?.let(::File),
     rootProject.file("keystore.properties"),
-    sharedSigningProps
+    localSigningPropsFile
 ).firstOrNull { it.isFile }
 
 val signingProps = Properties().apply {
@@ -22,7 +31,9 @@ val signingProps = Properties().apply {
 extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     namespace = "com.latexime.ime"
     compileSdk = 36
-    buildToolsVersion = "37.0.0"
+    localProps.getProperty("android.buildToolsVersion")?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        buildToolsVersion = it
+    }
 
     defaultConfig {
         applicationId = "com.latexime.ime"

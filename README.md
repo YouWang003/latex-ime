@@ -76,7 +76,7 @@ latex-ime/
 
 ## 3. 构建与测试
 
-环境要求：JDK 17、Android SDK（`compileSdk 36` / `buildTools 37.0.0`）、Gradle 9.7.1。
+环境要求：JDK 17、Android SDK（`compileSdk 36`）、Gradle 9.7.1（Windows PowerShell 可将 `./gradlew` 替换为 `.\gradlew.bat`）。
 
 ```bash
 # 运行单元测试
@@ -106,3 +106,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## 5. License
 
 本项目原创源代码与界面资源基于 **[MIT License](LICENSE)** 开源；随仓库打包的 KaTeX 资源（MIT）、数学字体（SIL OFL-1.1）及上游开源参考各自适用其原始许可协议，详见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**。
+
+
+---
+
+感谢Gemini4-Neon的大力支持喵~

@@ -76,7 +76,7 @@ latex-ime/
 
 ## 3. Build & Test
 
-Requirements: JDK 17, Android SDK (`compileSdk 36` / `buildTools 37.0.0`), Gradle 9.7.1.
+Requirements: JDK 17, Android SDK (`compileSdk 36`), Gradle 9.7.1 (on Windows PowerShell, use `.\gradlew.bat` instead of `./gradlew`).
 
 ```bash
 # Run unit tests
@@ -106,3 +106,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## 5. License
 
 Original source code and UI resources are licensed under the **[MIT License](LICENSE)**. Bundled KaTeX assets (`MIT`), math fonts (`SIL OFL-1.1`), and upstream references remain under their respective licenses as listed in **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
+
+
+---
+
+Special thanks to Gemini4-Neon for the great support, meow~

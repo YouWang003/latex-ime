@@ -86,7 +86,7 @@ class HistoryPanelController(
         updateLockState(locked)
         styleFilterTab(btnAll, !showFavoritesOnly)
         styleFilterTab(btnFav, showFavoritesOnly)
-        btnClear.setTextColor(color(R.color.key_text_func))
+        btnClear.setTextColor(color(R.color.key_text_danger))
         historyEmpty.setTextColor(color(R.color.hint_text))
         adapter.notifyDataSetChanged()
     }

@@ -14,7 +14,7 @@ import android.widget.TextView
  * - 复用候选项 Chip 视图并缓存字体，避免每次按键重复膨胀与销毁子视图。
  */
 class CompletionBarController(
-    private val context: Context,
+    private var context: Context,
     private val inflater: LayoutInflater,
     private val row: View,
     private val scroll: HorizontalScrollView,
@@ -32,6 +32,10 @@ class CompletionBarController(
 
     private var currentRange: IntRange? = null
     private var lastPrefix: String? = null
+
+    fun updateLocale(localizedContext: Context) {
+        context = localizedContext
+    }
 
     fun dismiss(): Boolean {
         val had = isActive

@@ -607,7 +607,6 @@ class FormulaRenderer(
     fun captureAsync(
         rawTex: String,
         scale: Float,
-        @Suppress("UNUSED_PARAMETER") whiteBackground: Boolean = true,
         callback: (Bitmap?) -> Unit
     ): Boolean {
         if (destroyed) return false

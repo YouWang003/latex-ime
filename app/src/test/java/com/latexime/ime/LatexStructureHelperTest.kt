@@ -166,4 +166,15 @@ class LatexStructureHelperTest {
         assertTrue(outerCtx is LatexStructureHelper.StructureContext.MatrixContext)
         assertEquals("cases", (outerCtx as LatexStructureHelper.StructureContext.MatrixContext).env)
     }
+
+    @Test
+    fun removeMatrixLastRowPreservesSpaceBeforeEndEnv() {
+        val withSpaceBeforeBreak = "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}"
+        val res1 = LatexStructureHelper.removeMatrixRow(withSpaceBeforeBreak, withSpaceBeforeBreak.indexOf("c"))!!
+        assertEquals("\\begin{pmatrix} a & b \\end{pmatrix}", res1.text)
+
+        val withoutSpaceBeforeBreak = "\\begin{pmatrix} a & b\\\\ c & d \\end{pmatrix}"
+        val res2 = LatexStructureHelper.removeMatrixRow(withoutSpaceBeforeBreak, withoutSpaceBeforeBreak.indexOf("c"))!!
+        assertEquals("\\begin{pmatrix} a & b \\end{pmatrix}", res2.text)
+    }
 }

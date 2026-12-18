@@ -221,4 +221,33 @@ class LatexBufferTest {
         assertTrue(buf.undo())
         assertEquals("\\frac{a}{}", buf.text)
     }
+
+    @Test
+    fun lineBreakAllowsAutoPairAndEscapedDelimitersAreIgnored() {
+        val buf = LatexBuffer()
+        buf.set("\\\\")
+        buf.insert("{")
+        assertEquals("\\\\{}", buf.text)
+        assertEquals(3, buf.cursor)
+
+        buf.set("\\\\")
+        buf.insert("(")
+        assertEquals("\\\\()", buf.text)
+        assertEquals(3, buf.cursor)
+
+        // 转义闭合括号 \} 前敲 '}' 应正常插入，不得跳过
+        buf.set("\\{a\\}", caret = 4)
+        buf.insert("}")
+        assertEquals("\\{a\\}}", buf.text)
+        assertEquals(5, buf.cursor)
+
+        // jumpToNextSlot 应跳过转义的 \{ / \} / \&，直达真正的空槽
+        buf.set("\\{a\\}+b\\&c{}", caret = 0)
+        assertTrue(buf.jumpToNextSlot())
+        assertEquals(11, buf.cursor)
+
+        buf.set("\\{}", caret = 0)
+        assertTrue(buf.jumpToNextSlot())
+        assertEquals(3, buf.cursor)
+    }
 }

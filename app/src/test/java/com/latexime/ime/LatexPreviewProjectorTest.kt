@@ -153,4 +153,19 @@ class LatexPreviewProjectorTest {
         assertFalse(projected.contains("\\text{\\htmlData"))
         assertFalse(projected.contains("\\mathrm{\\htmlData"))
     }
+
+    @Test
+    fun textCommandPreservesSubscriptsSuperscriptsAndEmptyBody() {
+        val sub = LatexPreviewProjector.project("\\text{a_1}", 10)
+        assertTrue(sub.contains("\\text{a_1}"))
+        assertFalse(sub.contains("_{"))
+        assertFalse(sub.contains("\\htmlData{s="))
+
+        val supAndOuter = LatexPreviewProjector.project("\\text{x^2} + x", 14)
+        assertTrue(supAndOuter.contains("\\text{x^2}"))
+        assertTrue(supAndOuter.contains("\\htmlData{s=13,e=14}{x}"))
+
+        val emptyText = LatexPreviewProjector.project("\\text{}", 6)
+        assertTrue(emptyText.contains("\\htmlClass{ime-slot-active}"))
+    }
 }

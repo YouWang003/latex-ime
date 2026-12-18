@@ -127,15 +127,20 @@ object FormulaImageStore {
         return try {
             val dir = File(context.cacheDir, CACHE_DIR)
             if (!dir.exists() && !dir.mkdirs()) return null
+            val file = File(dir, name)
+            val ok = FileOutputStream(file).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            if (!ok) {
+                runCatching { file.delete() }
+                return null
+            }
             // 只保留最近 8 张，避免缓存无限增长
             dir.listFiles()
+                ?.filter { it != file }
                 ?.sortedByDescending { it.lastModified() }
                 ?.drop(7)
                 ?.forEach { it.delete() }
-            val file = File(dir, name)
-            FileOutputStream(file).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            }
             Uri.parse("content://${context.packageName}.formula/$name")
         } catch (_: Throwable) {
             null

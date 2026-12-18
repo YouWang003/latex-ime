@@ -344,10 +344,12 @@ object LatexStructureHelper {
             removeStart = rowStart
             removeEnd = nextRowStart
         } else {
-            // 最后一行：删前面的 '\\' 连带当前行
+            // 最后一行：删前面的 '\\' 连带当前行；若前一行末尾与 \end{...} 之间缺少空格，保留末尾空格防止粘连
             val prevRowEnd = ctx.rows[ctx.rowIndex - 1].last().last + 1
             removeStart = prevRowEnd
-            removeEnd = rowEnd
+            val prevHasTrailingSpace = prevRowEnd > 0 && text[prevRowEnd - 1] == ' '
+            val curHasTrailingSpace = rowEnd > prevRowEnd && text[rowEnd - 1] == ' '
+            removeEnd = if (!prevHasTrailingSpace && curHasTrailingSpace) rowEnd - 1 else rowEnd
         }
 
         val nextText = StringBuilder(text).delete(removeStart, removeEnd).toString()
@@ -520,7 +522,6 @@ object LatexStructureHelper {
             return EditResult(nextText, nextCursor.coerceIn(0, nextText.length))
         }
 
-        val cleanTemplate = template.replace(A, "")
         val anchorIdx = template.indexOf(A)
         if (anchorIdx < 0) return null
         val left = template.substring(0, anchorIdx)
@@ -563,8 +564,7 @@ object LatexStructureHelper {
                 ')' -> '('
                 else -> '['
             }
-            var curEnd = end
-            var start = findMatchingOpenBackward(text, curEnd, openChar, ch) ?: return null
+            var start = findMatchingOpenBackward(text, end, openChar, ch) ?: return null
 
             // 如果是 \right)，回溯到匹配的 \left(
             if (start >= 6 && text.substring(start - 6, start) == "\\right") {

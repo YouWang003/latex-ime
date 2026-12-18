@@ -3,7 +3,6 @@ package com.latexime.ime
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
-import android.os.Build
 import android.os.Handler
 import android.view.View
 import android.view.ViewGroup
@@ -50,9 +49,7 @@ internal object KatexWebViewHelper {
             textZoom = 100
             layoutAlgorithm = WebSettings.LayoutAlgorithm.NORMAL
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            wv.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        }
+        wv.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         wv.setBackgroundColor(backgroundColor)
         wv.isVerticalScrollBarEnabled = false
         wv.isHorizontalScrollBarEnabled = false

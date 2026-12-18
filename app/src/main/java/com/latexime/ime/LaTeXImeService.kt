@@ -30,6 +30,7 @@ import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -480,6 +481,13 @@ class LaTeXImeService : InputMethodService() {
                             ?.takeIf { it.isNotEmpty() } ?: payload
                         keyPopupController?.show(viewTouch, label)
                     }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (event.x < 0f || event.x > viewTouch.width ||
+                            event.y < 0f || event.y > viewTouch.height
+                        ) {
+                            keyPopupController?.dismiss()
+                        }
+                    }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> keyPopupController?.dismiss()
                 }
                 false
@@ -823,7 +831,7 @@ class LaTeXImeService : InputMethodService() {
             val keyView = letterKeys[i]
             val tag = keyView.tag as? String ?: continue
             val body = tag.substring(2)
-            val next = if (upper) body.uppercase() else body.lowercase()
+            val next = if (upper) body.uppercase(Locale.ROOT) else body.lowercase(Locale.ROOT)
             if (tag != "i:$next") {
                 keyView.tag = "i:$next"
                 keyView.text = next
@@ -1026,10 +1034,14 @@ class LaTeXImeService : InputMethodService() {
         uiContext = LocaleHelper.wrapContext(this)
         renderer?.setEnglishUi(LocaleHelper.isEnglish(uiContext))
         contextBarController?.updateLocale(uiContext)
+        completionController?.updateLocale(uiContext)
         hintBarController?.updateLocale(uiContext)
         symbolController?.updateLocale(uiContext, panelState.symbolLocked)
         historyController?.updateLocale(uiContext, panelState.historyLocked)
         applyLocalizedTexts()
+        if (buffer.isNotEmpty) {
+            renderer?.render(buffer.text, buffer.cursor, force = true)
+        }
         return true
     }
 

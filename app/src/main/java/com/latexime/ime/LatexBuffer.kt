@@ -65,13 +65,13 @@ class LatexBuffer(
         if (ch.isEmpty()) return
         if (ch.length == 1) {
             val c = ch[0]
-            if (isCloser(c) && cursor < sb.length && sb[cursor] == c) {
+            if (isCloser(c) && cursor < sb.length && sb[cursor] == c && !isEscaped(cursor)) {
                 lastOpWasSingleCharInsert = false
                 cursor++
                 return
             }
             val pair = autoPairFor(c)
-            if (pair != null && (cursor == 0 || sb[cursor - 1] != '\\') && shouldAutoPair()) {
+            if (pair != null && !isEscaped(cursor) && shouldAutoPair()) {
                 lastOpWasSingleCharInsert = false
                 pushUndo()
                 sb.insert(cursor, pair)
@@ -185,9 +185,10 @@ class LatexBuffer(
         for (i in cursor until sb.length - 1) {
             val open = sb[i]
             val close = sb[i + 1]
-            if ((open == '{' && close == '}') ||
-                (open == '[' && close == ']') ||
-                (open == '(' && close == ')')
+            if (!isEscaped(i) && !isEscaped(i + 1) &&
+                ((open == '{' && close == '}') ||
+                    (open == '[' && close == ']') ||
+                    (open == '(' && close == ')'))
             ) {
                 return setCursor(i + 1)
             }
@@ -196,15 +197,15 @@ class LatexBuffer(
         var i = cursor
         while (i < sb.length) {
             val c = sb[i]
-            if (isCloser(c)) {
+            if (isCloser(c) && !isEscaped(i)) {
                 return setCursor(i + 1)
             }
-            if (c == '&') {
+            if (c == '&' && !isEscaped(i)) {
                 var target = i + 1
                 if (target < sb.length && sb[target] == ' ') target++
                 return setCursor(target)
             }
-            if (c == '\\' && i + 1 < sb.length && sb[i + 1] == '\\') {
+            if (c == '\\' && i + 1 < sb.length && sb[i + 1] == '\\' && !isEscaped(i)) {
                 var target = i + 2
                 if (target < sb.length && sb[target] == ' ') target++
                 return setCursor(target)

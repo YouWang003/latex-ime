@@ -60,7 +60,7 @@ class FormulaExporter {
         val density = appCtx.resources.displayMetrics.density.coerceAtLeast(1f)
         val keepGallery = Prefs.keepGalleryHistory(appCtx)
 
-        val accepted = renderer.captureAsync(rawTex, scale, whiteBackground) { rawBitmap ->
+        val accepted = renderer.captureAsync(rawTex, scale) { rawBitmap ->
             if (isShutdown.get()) {
                 if (rawBitmap != null && !rawBitmap.isRecycled) {
                     rawBitmap.recycle()
@@ -80,7 +80,11 @@ class FormulaExporter {
                     var trimmed: Bitmap? = null
                     val uri: Uri? = try {
                         trimmed = trimAndPadBitmap(rawBitmap, whiteBackground, density)
-                        FormulaImageStore.publish(appCtx, trimmed, keepGallery)
+                        if (trimmed != null) {
+                            FormulaImageStore.publish(appCtx, trimmed, keepGallery)
+                        } else {
+                            null
+                        }
                     } catch (_: Throwable) {
                         null
                     } finally {
@@ -151,10 +155,10 @@ class FormulaExporter {
      * 按行扫描透明层墨迹包围盒、叠加 20dp 安全内边距，并为单字符/短公式设置最小画布保底与居中绘制，
      * 同时在最终小尺寸画布上完成白底合成。
      */
-    private fun trimAndPadBitmap(src: Bitmap, whiteBackground: Boolean, density: Float): Bitmap {
+    private fun trimAndPadBitmap(src: Bitmap, whiteBackground: Boolean, density: Float): Bitmap? {
         val w = src.width
         val h = src.height
-        if (w <= 0 || h <= 0) return src
+        if (w <= 0 || h <= 0) return null
 
         val rowPixels = IntArray(w)
         var minX = w
@@ -164,29 +168,30 @@ class FormulaExporter {
 
         for (y in 0 until h) {
             src.getPixels(rowPixels, 0, w, 0, y, w, 1)
+            var rowLeft = -1
             for (x in 0 until w) {
-                val alpha = (rowPixels[x] ushr 24) and 0xFF
-                if (alpha > 8) {
-                    if (x < minX) minX = x
-                    if (x > maxX) maxX = x
-                    if (y < minY) minY = y
-                    if (y > maxY) maxY = y
+                if (((rowPixels[x] ushr 24) and 0xFF) > 8) {
+                    rowLeft = x
+                    break
                 }
+            }
+            if (rowLeft >= 0) {
+                if (rowLeft < minX) minX = rowLeft
+                if (y < minY) minY = y
+                if (y > maxY) maxY = y
+                var rowRight = rowLeft
+                for (x in (w - 1) downTo rowLeft) {
+                    if (((rowPixels[x] ushr 24) and 0xFF) > 8) {
+                        rowRight = x
+                        break
+                    }
+                }
+                if (rowRight > maxX) maxX = rowRight
             }
         }
 
         if (maxX < minX || maxY < minY) {
-            if (!whiteBackground) return src
-            return try {
-                val opaque = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(opaque)
-                canvas.drawColor(Color.WHITE)
-                canvas.drawBitmap(src, 0f, 0f, null)
-                opaque.setHasAlpha(false)
-                opaque
-            } catch (_: Throwable) {
-                src
-            }
+            return null
         }
 
         val padPx = (20f * density).toInt().coerceIn(32, 80)

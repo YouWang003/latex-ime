@@ -144,6 +144,16 @@ object LatexPreviewProjector {
                 continue
             }
 
+            // \text{...} 内部按原文本输出，避免数学模式宏与角标规则干扰文本内容（基于预扫描区间 O(1) 判定）
+            while (textRangeIdx < textCmdBodyRanges.size && i > textCmdBodyRanges[textRangeIdx].last) {
+                textRangeIdx++
+            }
+            if (textRangeIdx < textCmdBodyRanges.size && i in textCmdBodyRanges[textRangeIdx]) {
+                out.append(ch)
+                i++
+                continue
+            }
+
             // 角标符 ^ 或 _：如果后方是裸单字符/无括号位置，妥善处理光标与包裹
             if (ch == '^' || ch == '_') {
                 out.append(ch)
@@ -178,16 +188,6 @@ object LatexPreviewProjector {
             if (isBareScriptFollower(source, i) && (ch.isLetterOrDigit())) {
                 out.append("{\\htmlData{s=").append(i).append(",e=").append(i + 1)
                     .append("}{").append(ch).append("}}")
-                i++
-                continue
-            }
-
-            // \text{...} 内部按原文本输出，避免数学模式宏干扰文本空格（基于预扫描区间 O(1) 判定）
-            while (textRangeIdx < textCmdBodyRanges.size && i > textCmdBodyRanges[textRangeIdx].last) {
-                textRangeIdx++
-            }
-            if (textRangeIdx < textCmdBodyRanges.size && i in textCmdBodyRanges[textRangeIdx]) {
-                out.append(ch)
                 i++
                 continue
             }
@@ -242,7 +242,7 @@ object LatexPreviewProjector {
         while (k >= 0 && source[k] == ' ') k--
         if (k < 0) return false
         if (source[k] != '^' && source[k] != '_') return false
-        return k == 0 || source[k - 1] != '\\'
+        return !isEscaped(source, k)
     }
 
     /** 查找所有 `\begin{env}`、`\\end{env}` 与 [RAW_FIRST_ARG_CMDS] 的受保护 `{...}` 区间。 */
@@ -631,8 +631,10 @@ object LatexPreviewProjector {
                         else if (source[k] == '}' && !isEscaped(source, k)) depth--
                         k++
                     }
-                    val bodyEnd = if (depth == 0) k - 1 else source.length
-                    ranges.add(bodyStart..bodyEnd)
+                    val bodyEndExclusive = if (depth == 0) k - 1 else source.length
+                    if (bodyStart < bodyEndExclusive) {
+                        ranges.add(bodyStart until bodyEndExclusive)
+                    }
                     i = k
                     continue
                 }

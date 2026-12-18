@@ -117,6 +117,7 @@ internal class FormulaExportCapturer(
 
     private var pendingExport: PendingExport? = null
     private var activeCallback: ((Bitmap?) -> Unit)? = null
+    private var activeFallbackBitmap: Bitmap? = null
     private var exportReadyTimeoutRunnable: Runnable? = null
     private var captureRunnable: Runnable? = null
 
@@ -350,9 +351,12 @@ internal class FormulaExportCapturer(
             failActiveCapture()
             return
         }
+        if (activeFallbackBitmap !== pureFallback) {
+            recycleSafely(activeFallbackBitmap)
+        }
+        activeFallbackBitmap = pureFallback
         val oldLp = view.layoutParams
         var restored = false
-        var fallbackBmp = pureFallback
 
         fun restoreViewLayout() {
             if (restored) return
@@ -372,8 +376,8 @@ internal class FormulaExportCapturer(
         }
 
         fun emitFallback() {
-            val rawFallback = fallbackBmp
-            fallbackBmp = null
+            val rawFallback = activeFallbackBitmap
+            activeFallbackBitmap = null
             restoreViewLayout()
             if (destroyed || rawFallback == null || rawFallback.isRecycled) {
                 recycleSafely(rawFallback)
@@ -409,13 +413,11 @@ internal class FormulaExportCapturer(
         fun attempt(index: Int) {
             captureRunnable = null
             if (restored) {
-                recycleSafely(fallbackBmp)
-                fallbackBmp = null
+                recycleActiveFallback()
                 return
             }
             if (destroyed || view !== exportWebView) {
-                recycleSafely(fallbackBmp)
-                fallbackBmp = null
+                recycleActiveFallback()
                 restoreViewLayout()
                 finishWith(null)
                 return
@@ -424,8 +426,7 @@ internal class FormulaExportCapturer(
             view.invalidate()
             val bmp = drawExportBitmap(view, targetW, targetH)
             if (bmp != null && !isUniform(bmp)) {
-                recycleSafely(fallbackBmp)
-                fallbackBmp = null
+                recycleActiveFallback()
                 restoreViewLayout()
                 finishWith(bmp)
                 return
@@ -450,11 +451,17 @@ internal class FormulaExportCapturer(
         pendingExport = null
         val cb = activeCallback
         activeCallback = null
+        recycleActiveFallback()
         isCapturing = false
         pending?.callback?.invoke(null)
         if (cb != null && cb !== pending?.callback) {
             cb.invoke(null)
         }
+    }
+
+    private fun recycleActiveFallback() {
+        recycleSafely(activeFallbackBitmap)
+        activeFallbackBitmap = null
     }
 
     private fun cancelScheduledRunnables() {
@@ -490,29 +497,38 @@ internal class FormulaExportCapturer(
     }
 
     private fun isUniform(bmp: Bitmap): Boolean {
-        val stepX = (bmp.width / 32).coerceAtLeast(1)
-        val stepY = (bmp.height / 32).coerceAtLeast(1)
+        val w = bmp.width
+        val h = bmp.height
+        if (w <= 0 || h <= 0) return true
+
+        val rowBuf = IntArray(w)
+        val stepX = (w / 32).coerceAtLeast(1)
+        val stepY = (h / 32).coerceAtLeast(1)
         var y = 0
-        while (y < bmp.height) {
+        while (y < h) {
+            bmp.getPixels(rowBuf, 0, w, 0, y, w, 1)
             var x = 0
-            while (x < bmp.width) {
-                if (isContentPixel(bmp.getPixel(x, y))) return false
+            while (x < w) {
+                if (isContentPixel(rowBuf[x])) return false
                 x += stepX
             }
             y += stepY
         }
 
-        val midY = bmp.height / 2
+        val midY = h / 2
+        bmp.getPixels(rowBuf, 0, w, 0, midY, w, 1)
         var x = 0
-        while (x < bmp.width) {
-            if (isContentPixel(bmp.getPixel(x, midY))) return false
+        while (x < w) {
+            if (isContentPixel(rowBuf[x])) return false
             x += 4
         }
 
-        val midX = bmp.width / 2
+        val midX = w / 2
+        val colBuf = IntArray(h)
+        bmp.getPixels(colBuf, 0, 1, midX, 0, 1, h)
         y = 0
-        while (y < bmp.height) {
-            if (isContentPixel(bmp.getPixel(midX, y))) return false
+        while (y < h) {
+            if (isContentPixel(colBuf[y])) return false
             y += 4
         }
         return true

@@ -168,4 +168,17 @@ class LatexPreviewProjectorTest {
         val emptyText = LatexPreviewProjector.project("\\text{}", 6)
         assertTrue(emptyText.contains("\\htmlClass{ime-slot-active}"))
     }
+
+    @Test
+    fun mathrmAndOperatornamePreserveBareScriptCaretProtection() {
+        val supCaret = LatexPreviewProjector.project("\\mathrm{x^2}", 10)
+        assertTrue(supCaret.contains("\\mathrm{x^{${LatexPreviewProjector.CARET_ANCHOR}2}}"))
+
+        val subCaret = LatexPreviewProjector.project("\\mathrm{H_2O}", 10)
+        assertTrue(subCaret.contains("\\mathrm{H_{${LatexPreviewProjector.CARET_ANCHOR}2}O}"))
+
+        val endPos = LatexPreviewProjector.project("\\mathrm{x^2}", 12)
+        assertTrue(endPos.contains("\\mathrm{x^2}"))
+        assertFalse(endPos.contains("\\htmlData"))
+    }
 }

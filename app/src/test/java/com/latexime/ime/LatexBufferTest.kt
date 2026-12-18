@@ -250,4 +250,22 @@ class LatexBufferTest {
         assertTrue(buf.jumpToNextSlot())
         assertEquals(3, buf.cursor)
     }
+
+    @Test
+    fun backspaceDeletesEmptyPairAfterLineBreakButSingleBraceAfterEscape() {
+        val buf = LatexBuffer()
+        buf.set("\\\\")
+        buf.insert("{")
+        assertEquals("\\\\{}", buf.text)
+        assertEquals(3, buf.cursor)
+
+        assertTrue(buf.backspace())
+        assertEquals("\\\\", buf.text)
+        assertEquals(2, buf.cursor)
+
+        buf.set("\\{}", caret = 2)
+        assertTrue(buf.backspace())
+        assertEquals("\\}", buf.text)
+        assertEquals(1, buf.cursor)
+    }
 }

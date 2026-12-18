@@ -376,7 +376,7 @@ class LatexBuffer(
         if (!isEmptyPair) return false
         if (cursor - 2 < 0) return true
         val before = sb[cursor - 2]
-        return before != '\\' && !isAsciiLetter(before) &&
+        return !isEscaped(cursor - 1) && !isAsciiLetter(before) &&
             before != '^' && before != '_' && before != '}' && before != ']'
     }
 

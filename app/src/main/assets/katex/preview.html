@@ -297,15 +297,16 @@
                         h: Math.max(1, Math.ceil(out.scrollHeight || outRect.height || 1))
                     };
                 }
-                var katexRect = katexHtml.getBoundingClientRect();
-                var minL = Math.min(outRect.left, katexRect.left);
-                var minT = Math.min(outRect.top, katexRect.top);
-                var maxR = Math.max(outRect.right, katexRect.right);
-                var maxB = Math.max(outRect.bottom, katexRect.bottom);
+                var minL = outRect.left;
+                var minT = outRect.top;
+                var maxR = outRect.right;
+                var maxB = outRect.bottom;
 
-                var bases = katexHtml.querySelectorAll('.base');
-                for (var i = 0; i < bases.length; i++) {
-                    var r = bases[i].getBoundingClientRect();
+                var nodes = katexHtml.querySelectorAll('span');
+                for (var i = 0; i < nodes.length; i++) {
+                    var el = nodes[i];
+                    if (el.id === 'ime-caret-anchor') continue;
+                    var r = el.getBoundingClientRect();
                     if (r.width <= 0 && r.height <= 0) continue;
                     if (r.left < minL) minL = r.left;
                     if (r.top < minT) minT = r.top;

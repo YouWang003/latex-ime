@@ -12,7 +12,8 @@ package com.latexime.ime
  */
 object LatexPreviewProjector {
 
-    private val TEXT_CMD_PREFIXES = arrayOf("\\text{", "\\textbf{", "\\mathrm{", "\\operatorname{")
+    private val PURE_TEXT_CMD_PREFIXES = arrayOf("\\text{", "\\textbf{")
+    private val MATH_TEXT_CMD_PREFIXES = arrayOf("\\mathrm{", "\\operatorname{")
 
     enum class PendingState { COMPLETE, INCOMPLETE_COMMAND, UNCLOSED_SYNTAX }
 
@@ -36,8 +37,10 @@ object LatexPreviewProjector {
         val safeCursor = cursor.coerceIn(0, source.length)
 
         val protectedArgRanges = findProtectedArgBraceRanges(source)
-        val textCmdBodyRanges = findTextCommandBodyRanges(source)
-        var textRangeIdx = 0
+        val pureTextRanges = findCommandBodyRanges(source, PURE_TEXT_CMD_PREFIXES)
+        var pureTextIdx = 0
+        val mathTextRanges = findCommandBodyRanges(source, MATH_TEXT_CMD_PREFIXES)
+        var mathTextIdx = 0
         val slots = collectEmptySlots(source, safeCursor, protectedArgRanges)
         val slotByStart = slots.associateBy { it.replaceStart }
         val caretInSlot = slots.any { it.isActive }
@@ -144,11 +147,11 @@ object LatexPreviewProjector {
                 continue
             }
 
-            // \text{...} 内部按原文本输出，避免数学模式宏与角标规则干扰文本内容（基于预扫描区间 O(1) 判定）
-            while (textRangeIdx < textCmdBodyRanges.size && i > textCmdBodyRanges[textRangeIdx].last) {
-                textRangeIdx++
+            // \text{...} / \textbf{...} 内部按原文本输出，避免数学模式宏与角标规则干扰文本内容（基于预扫描区间 O(1) 判定）
+            while (pureTextIdx < pureTextRanges.size && i > pureTextRanges[pureTextIdx].last) {
+                pureTextIdx++
             }
-            if (textRangeIdx < textCmdBodyRanges.size && i in textCmdBodyRanges[textRangeIdx]) {
+            if (pureTextIdx < pureTextRanges.size && i in pureTextRanges[pureTextIdx]) {
                 out.append(ch)
                 i++
                 continue
@@ -168,9 +171,13 @@ object LatexPreviewProjector {
                         if (j < source.length && isBareAtomStart(source, j)) {
                             val atomEnd = findSingleBareAtomEnd(source, j)
                             val atom = source.substring(j, atomEnd)
-                            out.append('{').append(CARET_ANCHOR)
-                                .append("\\htmlData{s=").append(j).append(",e=").append(atomEnd)
-                                .append("}{").append(atom).append("}}")
+                            if (isInSortedRanges(mathTextRanges, j)) {
+                                out.append('{').append(CARET_ANCHOR).append(atom).append('}')
+                            } else {
+                                out.append('{').append(CARET_ANCHOR)
+                                    .append("\\htmlData{s=").append(j).append(",e=").append(atomEnd)
+                                    .append("}{").append(atom).append("}}")
+                            }
                             i = atomEnd
                             continue
                         } else {
@@ -184,10 +191,20 @@ object LatexPreviewProjector {
                 continue
             }
 
-            // 裸角标后的单个字母或数字必须整体包成 ^{...} / _{...}
-            if (isBareScriptFollower(source, i) && (ch.isLetterOrDigit())) {
+            // 裸角标后的单个字母或数字必须整体包成 ^{...} / _{...}（\mathrm/\operatorname 内跳过 \htmlData）
+            if (isBareScriptFollower(source, i) && ch.isLetterOrDigit() && !isInSortedRanges(mathTextRanges, i)) {
                 out.append("{\\htmlData{s=").append(i).append(",e=").append(i + 1)
                     .append("}{").append(ch).append("}}")
+                i++
+                continue
+            }
+
+            // \mathrm{...} / \operatorname{...} 内部跳过普通字符的 \htmlData 包裹，保留数学上下标排版
+            while (mathTextIdx < mathTextRanges.size && i > mathTextRanges[mathTextIdx].last) {
+                mathTextIdx++
+            }
+            if (mathTextIdx < mathTextRanges.size && i in mathTextRanges[mathTextIdx]) {
+                out.append(ch)
                 i++
                 continue
             }
@@ -610,13 +627,21 @@ object LatexPreviewProjector {
         return false
     }
 
-    private fun findTextCommandBodyRanges(source: String): List<IntRange> {
+    private fun isInSortedRanges(ranges: List<IntRange>, index: Int): Boolean {
+        for (range in ranges) {
+            if (index < range.first) return false
+            if (index in range) return true
+        }
+        return false
+    }
+
+    private fun findCommandBodyRanges(source: String, prefixes: Array<String>): List<IntRange> {
         val ranges = ArrayList<IntRange>()
         var i = 0
         while (i < source.length) {
             if (source[i] == '\\' && !isEscaped(source, i)) {
                 var matchedPrefix: String? = null
-                for (p in TEXT_CMD_PREFIXES) {
+                for (p in prefixes) {
                     if (source.startsWith(p, i)) {
                         matchedPrefix = p
                         break

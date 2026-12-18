@@ -317,12 +317,14 @@ object LatexStructureHelper {
 
         val sb = StringBuilder(text)
         var newCursor = cursor
-        // 从后往前插入，防止前面行偏移变化
+        // 从后往前插入，防止前面行偏移变化；若在当前行之前的行插入了分隔符，同步累加 newCursor 偏移
         for (ri in insertPositions.indices.reversed()) {
             val (pos, isCurrentRow) = insertPositions[ri]
             sb.insert(pos, " & ")
             if (isCurrentRow) {
                 newCursor = pos + 3
+            } else if (ri < ctx.rowIndex) {
+                newCursor += 3
             }
         }
         return EditResult(sb.toString(), newCursor.coerceIn(0, sb.length))

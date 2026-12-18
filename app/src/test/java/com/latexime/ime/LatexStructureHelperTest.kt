@@ -177,4 +177,21 @@ class LatexStructureHelperTest {
         val res2 = LatexStructureHelper.removeMatrixRow(withoutSpaceBeforeBreak, withoutSpaceBeforeBreak.indexOf("c"))!!
         assertEquals("\\begin{pmatrix} a & b \\end{pmatrix}", res2.text)
     }
+
+    @Test
+    fun addMatrixColRightKeepsCursorInNewColumnOnNonFirstRows() {
+        val m2 = "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}"
+        val res2 = LatexStructureHelper.addMatrixColRight(m2, m2.indexOf("c"))!!
+        val ctx2 = LatexStructureHelper.detectContext(res2.text, res2.cursor)
+            as LatexStructureHelper.StructureContext.MatrixContext
+        assertEquals(1, ctx2.rowIndex)
+        assertEquals(1, ctx2.colIndex)
+
+        val m3 = "\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\\\ 5 & 6 \\end{pmatrix}"
+        val res3 = LatexStructureHelper.addMatrixColRight(m3, m3.indexOf("5"))!!
+        val ctx3 = LatexStructureHelper.detectContext(res3.text, res3.cursor)
+            as LatexStructureHelper.StructureContext.MatrixContext
+        assertEquals(2, ctx3.rowIndex)
+        assertEquals(1, ctx3.colIndex)
+    }
 }

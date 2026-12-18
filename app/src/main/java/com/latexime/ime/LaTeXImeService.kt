@@ -455,6 +455,7 @@ class LaTeXImeService : InputMethodService() {
     @SuppressLint("ClickableViewAccessibility")
     private fun bindKeyboard(view: View) {
         val lettersRoot = panelLetters
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop.toFloat()
         walk(view) { v ->
             if (v is KeyButtonView) {
                 keyButtons.add(v)
@@ -482,8 +483,8 @@ class LaTeXImeService : InputMethodService() {
                         keyPopupController?.show(viewTouch, label)
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        if (event.x < 0f || event.x > viewTouch.width ||
-                            event.y < 0f || event.y > viewTouch.height
+                        if (event.x < -touchSlop || event.x > viewTouch.width + touchSlop ||
+                            event.y < -touchSlop || event.y > viewTouch.height + touchSlop
                         ) {
                             keyPopupController?.dismiss()
                         }

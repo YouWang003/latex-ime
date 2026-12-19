@@ -531,6 +531,8 @@ class FormulaRenderer(
     }
 
     private fun dispatchRenderJs(raw: String, cur: Int) {
+        retryRunnable?.let { handler.removeCallbacks(it) }
+        retryRunnable = null
         val seq = ++renderSeq
         lastRenderedTex = raw
         lastRenderedCursor = cur
@@ -548,14 +550,16 @@ class FormulaRenderer(
 
         try {
             previewWebView.evaluateJavascript(js) { result ->
-                if (destroyed || seq != renderSeq) return@evaluateJavascript
+                if (destroyed || seq != renderSeq || raw != desiredTex || cur != desiredCursor) {
+                    return@evaluateJavascript
+                }
                 val status = result?.trim()?.trim('"')
                 if (status != null && status.startsWith("hidden:")) {
                     windowVisible = false
                     ensureWebViewAwake()
                     previewWebView.invalidate()
                     if (retryCount < MAX_RENDER_RETRIES) {
-                        scheduleRenderRetry(raw, cur, forceReload = false)
+                        scheduleRenderRetry(forceReload = false)
                     }
                     return@evaluateJavascript
                 }
@@ -564,21 +568,21 @@ class FormulaRenderer(
                     previewWebView.invalidate()
                     previewWebView.postInvalidateOnAnimation()
                 } else {
-                    scheduleRenderRetry(raw, cur, forceReload = (status == "not_ready"))
+                    scheduleRenderRetry(forceReload = (status == "not_ready"))
                 }
             }
         } catch (_: Throwable) {
-            scheduleRenderRetry(raw, cur, forceReload = false)
+            scheduleRenderRetry(forceReload = false)
         }
     }
 
-    private fun scheduleRenderRetry(raw: String, cur: Int, forceReload: Boolean) {
-        if (destroyed) return
+    private fun scheduleRenderRetry(forceReload: Boolean) {
+        if (destroyed || desiredTex.isEmpty()) return
         lastRenderedTex = null
         lastRenderedCursor = -1
         if (pendingTex == null) {
-            pendingTex = raw
-            pendingCursor = cur
+            pendingTex = desiredTex
+            pendingCursor = desiredCursor
         }
         if (retryCount >= MAX_RENDER_RETRIES) {
             if (forceReload) {
@@ -591,10 +595,8 @@ class FormulaRenderer(
         retryRunnable?.let { handler.removeCallbacks(it) }
         val r = Runnable {
             retryRunnable = null
-            if (destroyed) return@Runnable
-            val targetTex = pendingTex ?: raw
-            val targetCur = pendingCursor
-            renderInternal(targetTex, targetCur, force = true, resetRetry = false)
+            if (destroyed || desiredTex.isEmpty()) return@Runnable
+            renderInternal(desiredTex, desiredCursor, force = true, resetRetry = false)
         }
         retryRunnable = r
         handler.postDelayed(r, RENDER_RETRY_MS)

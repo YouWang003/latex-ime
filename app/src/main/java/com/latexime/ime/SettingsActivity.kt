@@ -4,14 +4,9 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Outline
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.util.TypedValue
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.RadioGroup
@@ -153,7 +148,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun bindLanguageRow() {
-        applyRoundedOutline(findViewById(R.id.cardLanguage), 18f)
+        UiHelpers.applyRoundedOutline(findViewById(R.id.cardLanguage), 18f)
         findViewById<View>(R.id.rowLanguage).setOnClickListener {
             val options = Prefs.AppLanguage.entries
             val labels = options.map { languageLabel(it) }.toTypedArray()
@@ -181,40 +176,13 @@ class SettingsActivity : Activity() {
     }
 
     private fun bindAboutRow() {
-        applyRoundedOutline(findViewById(R.id.cardAbout), 18f)
+        UiHelpers.applyRoundedOutline(findViewById(R.id.cardAbout), 18f)
 
-        val versionName = try {
-            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(
-                    packageName,
-                    PackageManager.PackageInfoFlags.of(0)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(packageName, 0)
-            }
-            info.versionName ?: "1.0"
-        } catch (_: Throwable) {
-            "1.0"
-        }
+        val versionName = UiHelpers.resolveVersionName(this)
         findViewById<TextView>(R.id.txtSettingsVersion).text = "v$versionName"
         findViewById<View>(R.id.rowAbout).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
         }
-    }
-
-    private fun applyRoundedOutline(view: View, radiusDp: Float) {
-        val radiusPx = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            radiusDp,
-            resources.displayMetrics
-        )
-        view.outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(v: View, outline: Outline) {
-                outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
-            }
-        }
-        view.clipToOutline = true
     }
 
     private fun toast(message: String) {

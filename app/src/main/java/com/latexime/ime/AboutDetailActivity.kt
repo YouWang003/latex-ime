@@ -5,13 +5,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.Outline
 import android.net.Uri
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -86,7 +84,7 @@ class AboutDetailActivity : Activity() {
         findViewById<TextView>(R.id.txtListSubtitle).setText(R.string.about_legal_subtitle)
 
         val listCard = findViewById<LinearLayout>(R.id.listCard)
-        applyCardOutline(listCard)
+        UiHelpers.applyRoundedOutline(listCard, 18f)
         val inflater = LayoutInflater.from(this)
 
         val english = LocaleHelper.isEnglish(this)
@@ -109,7 +107,7 @@ class AboutDetailActivity : Activity() {
         findViewById<TextView>(R.id.txtListSubtitle).setText(R.string.about_licenses_subtitle)
 
         val listCard = findViewById<LinearLayout>(R.id.listCard)
-        applyCardOutline(listCard)
+        UiHelpers.applyRoundedOutline(listCard, 18f)
         val inflater = LayoutInflater.from(this)
 
         val english = LocaleHelper.isEnglish(this)
@@ -170,16 +168,6 @@ class AboutDetailActivity : Activity() {
 
         findViewById<TextView>(R.id.txtReaderSubtitle).text = item.summary
         findViewById<TextView>(R.id.txtReaderBody).text = item.licenseText
-    }
-
-    private fun applyCardOutline(view: View) {
-        val radiusPx = dp(18f).toFloat()
-        view.outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(v: View, outline: Outline) {
-                outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
-            }
-        }
-        view.clipToOutline = true
     }
 
     private fun createHairlineDivider(startDp: Float, endDp: Float): View {

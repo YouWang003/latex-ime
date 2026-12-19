@@ -99,10 +99,10 @@ object LatexStructureHelper {
         var best: StructureContext.BigOpContext? = null
         var i = 0
         while (i < text.length) {
-            if (text[i] == '\\' && !isEscaped(text, i)) {
+            if (text[i] == '\\' && !LatexRegistry.isEscaped(text, i)) {
                 val op = LatexRegistry.EDITABLE_BIG_OPS_DESC.firstOrNull { cand ->
                     text.startsWith(cand, i) &&
-                        (i + cand.length >= text.length || !isAsciiLetter(text[i + cand.length]))
+                        (i + cand.length >= text.length || !LatexRegistry.isAsciiLetter(text[i + cand.length]))
                 }
                 if (op != null) {
                     val opEnd = i + op.length
@@ -172,14 +172,14 @@ object LatexStructureHelper {
         var i = start
         while (i < cursor) {
             val c = text[i]
-            if (c == '{' && !isEscaped(text, i)) {
+            if (c == '{' && !LatexRegistry.isEscaped(text, i)) {
                 braceDepth++
-            } else if (c == '}' && !isEscaped(text, i)) {
+            } else if (c == '}' && !LatexRegistry.isEscaped(text, i)) {
                 braceDepth--
                 if (braceDepth < 0) return false
             } else if (braceDepth == 0) {
-                if ((c == '&' || c == '=') && !isEscaped(text, i)) return false
-                if (c == '\\' && i + 1 < cursor && text[i + 1] == '\\' && !isEscaped(text, i)) {
+                if ((c == '&' || c == '=') && !LatexRegistry.isEscaped(text, i)) return false
+                if (c == '\\' && i + 1 < cursor && text[i + 1] == '\\' && !LatexRegistry.isEscaped(text, i)) {
                     return false
                 }
             }
@@ -192,8 +192,8 @@ object LatexStructureHelper {
         var best: StructureContext.SqrtContext? = null
         var i = 0
         while (i < text.length) {
-            if (text.startsWith("\\sqrt", i) && !isEscaped(text, i) &&
-                (i + 5 >= text.length || !isAsciiLetter(text[i + 5]))
+            if (text.startsWith("\\sqrt", i) && !LatexRegistry.isEscaped(text, i) &&
+                (i + 5 >= text.length || !LatexRegistry.isAsciiLetter(text[i + 5]))
             ) {
                 var pos = skipSpaces(text, i + 5)
                 var indexRange: IntRange? = null
@@ -227,7 +227,7 @@ object LatexStructureHelper {
         var best: StructureContext.MatrixContext? = null
         var i = 0
         while (i < text.length) {
-            if (text.startsWith("\\begin{", i) && !isEscaped(text, i)) {
+            if (text.startsWith("\\begin{", i) && !LatexRegistry.isEscaped(text, i)) {
                 val close = text.indexOf('}', i + 7)
                 if (close > i + 7) {
                     val env = text.substring(i + 7, close)
@@ -236,7 +236,7 @@ object LatexStructureHelper {
                     continue
                 }
             }
-            if (text.startsWith("\\end{", i) && !isEscaped(text, i)) {
+            if (text.startsWith("\\end{", i) && !LatexRegistry.isEscaped(text, i)) {
                 val close = text.indexOf('}', i + 5)
                 if (close > i + 5) {
                     val env = text.substring(i + 5, close)
@@ -374,9 +374,24 @@ object LatexStructureHelper {
             val cellStart = cell.first
             val cellEnd = cell.last + 1
             if (ctx.colIndex < row.lastIndex) {
-                deletions.add(cellStart until row[ctx.colIndex + 1].first)
+                val nextCellStart = row[ctx.colIndex + 1].first
+                val delStart = if (
+                    ctx.colIndex == 0 &&
+                    cellStart < cellEnd &&
+                    text[cellStart] == ' ' &&
+                    (nextCellStart >= ctx.bodyEnd || text[nextCellStart] != ' ')
+                ) {
+                    cellStart + 1
+                } else {
+                    cellStart
+                }
+                deletions.add(delStart until nextCellStart)
             } else if (ctx.colIndex > 0) {
-                deletions.add((row[ctx.colIndex - 1].last + 1) until cellEnd)
+                val prevCellEnd = row[ctx.colIndex - 1].last + 1
+                val prevHasTrailingSpace = prevCellEnd > 0 && text[prevCellEnd - 1] == ' '
+                val curHasTrailingSpace = cellEnd > prevCellEnd && text[cellEnd - 1] == ' '
+                val delEnd = if (!prevHasTrailingSpace && curHasTrailingSpace) cellEnd - 1 else cellEnd
+                deletions.add(prevCellEnd until delEnd)
             }
         }
         if (deletions.isEmpty()) return null
@@ -559,20 +574,35 @@ object LatexStructureHelper {
         if (end < 0) return null
         val ch = text[end]
 
-        // 1. 闭合括号 / 花括号 / 方括号（可能是一条 \frac{a}{b} 或 \left(...\right) 的尾部）
-        if (ch == '}' || ch == ')' || ch == ']') {
+        // 0. \left...\right<delim> 定界符包裹组（支持 ), ], |, \}, \|, . 等闭定界符）
+        if (ch == ')' || ch == ']' || ch == '}' || ch == '|' || ch == '.') {
+            val delimStart = if ((ch == '}' || ch == '|') && end > 0 &&
+                text[end - 1] == '\\' && !LatexRegistry.isEscaped(text, end - 1)
+            ) {
+                end - 1
+            } else {
+                end
+            }
+            var beforeDelim = delimStart
+            while (beforeDelim > 0 && text[beforeDelim - 1] == ' ') beforeDelim--
+            if (beforeDelim >= 6 &&
+                text.substring(beforeDelim - 6, beforeDelim) == "\\right" &&
+                !LatexRegistry.isEscaped(text, beforeDelim - 6)
+            ) {
+                val rightStart = beforeDelim - 6
+                val leftStart = findMatchingLeftBackward(text, rightStart) ?: return null
+                return includePrecedingModifierAndScripts(text, leftStart)
+            }
+        }
+
+        // 1. 闭合括号 / 花括号 / 方括号（可能是一条 \frac{a}{b} 或 \sqrt[3]{x} 的尾部）
+        if ((ch == '}' || ch == ')' || ch == ']') && !LatexRegistry.isEscaped(text, end)) {
             val openChar = when (ch) {
                 '}' -> '{'
                 ')' -> '('
                 else -> '['
             }
             var start = findMatchingOpenBackward(text, end, openChar, ch) ?: return null
-
-            // 如果是 \right)，回溯到匹配的 \left(
-            if (start >= 6 && text.substring(start - 6, start) == "\\right") {
-                val leftStart = findMatchingLeftBackward(text, start - 6) ?: (start - 6)
-                return includePrecedingModifierAndScripts(text, leftStart)
-            }
 
             // 如果前面连着更多的花括号/方括号与命令（如 \frac{a}{b}、\sqrt[3]{x}）
             while (start > 0 && (text[start - 1] == '}' || text[start - 1] == ']')) {
@@ -593,7 +623,7 @@ object LatexStructureHelper {
 
             // 如果是 ^{...} 或 _{...} 角标，必须连同底数整体吞入；若底数不可包裹（如 \sum_{k=1}^{\infty}），整体放弃包裹
             if (start > 0 && (text[start - 1] == '^' || text[start - 1] == '_') &&
-                !isEscaped(text, start - 1)
+                !LatexRegistry.isEscaped(text, start - 1)
             ) {
                 return scanAtomBackward(text, start - 2)
             }
@@ -617,15 +647,18 @@ object LatexStructureHelper {
                 val prev = text[pos - 1]
                 when {
                     prev.isLetterOrDigit() -> {
-                        // 如果前面紧跟着是反斜杠命令，停在命令前
+                        // 如果前面紧跟着是反斜杠命令，检查是否允许吞入；不可包裹命令直接停在其后
                         val maybeCmd = findCommandStartEndingAt(text, pos - 1)
                         if (maybeCmd != null) {
-                            pos = maybeCmd
+                            val cmd = text.substring(maybeCmd, pos)
+                            if (cmd !in LatexRegistry.NON_WRAPPABLE_COMMANDS) {
+                                pos = maybeCmd
+                            }
                             break
                         }
                         pos--
                     }
-                    (prev == '^' || prev == '_') && !isEscaped(text, pos - 1) -> {
+                    (prev == '^' || prev == '_') && !LatexRegistry.isEscaped(text, pos - 1) -> {
                         return scanAtomBackward(text, pos - 2)
                     }
                     else -> break
@@ -639,7 +672,7 @@ object LatexStructureHelper {
 
     private fun includePrecedingModifierAndScripts(text: String, start: Int): Int? {
         if (start >= 2 && (text[start - 1] == '^' || text[start - 1] == '_') &&
-            !isEscaped(text, start - 1)
+            !LatexRegistry.isEscaped(text, start - 1)
         ) {
             return scanAtomBackward(text, start - 2)
         }
@@ -677,30 +710,30 @@ object LatexStructureHelper {
         var i = bodyStart
 
         while (i < bodyEnd) {
-            if (text.startsWith("\\begin{", i) && !isEscaped(text, i)) {
+            if (text.startsWith("\\begin{", i) && !LatexRegistry.isEscaped(text, i)) {
                 envDepth++
                 val c = text.indexOf('}', i + 7)
                 if (c in (i + 7) until bodyEnd) {
                     i = c + 1
                     continue
                 }
-            } else if (text.startsWith("\\end{", i) && !isEscaped(text, i)) {
+            } else if (text.startsWith("\\end{", i) && !LatexRegistry.isEscaped(text, i)) {
                 if (envDepth > 0) envDepth--
                 val c = text.indexOf('}', i + 5)
                 if (c in (i + 5) until bodyEnd) {
                     i = c + 1
                     continue
                 }
-            } else if (text[i] == '{' && !isEscaped(text, i)) {
+            } else if (text[i] == '{' && !LatexRegistry.isEscaped(text, i)) {
                 braceDepth++
-            } else if (text[i] == '}' && !isEscaped(text, i)) {
+            } else if (text[i] == '}' && !LatexRegistry.isEscaped(text, i)) {
                 if (braceDepth > 0) braceDepth--
             } else if (braceDepth == 0 && envDepth == 0) {
-                if (text[i] == '&' && !isEscaped(text, i)) {
+                if (text[i] == '&' && !LatexRegistry.isEscaped(text, i)) {
                     currentRow.add(cellStart until i)
                     cellStart = i + 1
                 } else if (i + 1 < bodyEnd && text[i] == '\\' && text[i + 1] == '\\' &&
-                    !isEscaped(text, i)
+                    !LatexRegistry.isEscaped(text, i)
                 ) {
                     currentRow.add(cellStart until i)
                     rows.add(currentRow)
@@ -725,6 +758,14 @@ object LatexStructureHelper {
                 if (cursor >= cell.first && cursor <= cell.last + 1) {
                     return ri to ci
                 }
+            }
+        }
+        for (ri in rows.indices) {
+            val row = rows[ri]
+            if (row.last().last + 1 < cursor &&
+                (ri == rows.lastIndex || cursor < rows[ri + 1].first().first)
+            ) {
+                return ri to row.lastIndex
             }
         }
         return (rows.lastIndex.coerceAtLeast(0)) to 0
@@ -753,7 +794,7 @@ object LatexStructureHelper {
         }
         if (text[start] == '\\') {
             var end = start + 1
-            while (end < text.length && isAsciiLetter(text[end])) end++
+            while (end < text.length && LatexRegistry.isAsciiLetter(text[end])) end++
             if (end == start + 1 && end < text.length) end++
             return (start until end) to end
         }
@@ -761,18 +802,18 @@ object LatexStructureHelper {
     }
 
     private fun findCommandStartEndingAt(text: String, end: Int): Int? {
-        if (end < 0 || !isAsciiLetter(text[end])) return null
+        if (end < 0 || !LatexRegistry.isAsciiLetter(text[end])) return null
         var k = end
-        while (k >= 0 && isAsciiLetter(text[k])) k--
-        if (k >= 0 && text[k] == '\\' && !isEscaped(text, k)) return k
+        while (k >= 0 && LatexRegistry.isAsciiLetter(text[k])) k--
+        if (k >= 0 && text[k] == '\\' && !LatexRegistry.isEscaped(text, k)) return k
         return null
     }
 
     private fun findMatchingBrace(text: String, openIdx: Int): Int {
         var depth = 0
         for (i in openIdx until text.length) {
-            if (text[i] == '{' && !isEscaped(text, i)) depth++
-            else if (text[i] == '}' && !isEscaped(text, i)) {
+            if (text[i] == '{' && !LatexRegistry.isEscaped(text, i)) depth++
+            else if (text[i] == '}' && !LatexRegistry.isEscaped(text, i)) {
                 depth--
                 if (depth == 0) return i
             }
@@ -788,8 +829,8 @@ object LatexStructureHelper {
     ): Int? {
         var depth = 0
         for (i in closeIdx downTo 0) {
-            if (text[i] == closeChar && !isEscaped(text, i)) depth++
-            else if (text[i] == openChar && !isEscaped(text, i)) {
+            if (text[i] == closeChar && !LatexRegistry.isEscaped(text, i)) depth++
+            else if (text[i] == openChar && !LatexRegistry.isEscaped(text, i)) {
                 depth--
                 if (depth == 0) return i
             }
@@ -801,9 +842,9 @@ object LatexStructureHelper {
         var depth = 1
         var i = rightStart - 1
         while (i >= 0) {
-            if (text.startsWith("\\right", i) && !isEscaped(text, i)) {
+            if (LatexRegistry.matchesCommandAt(text, i, "\\right")) {
                 depth++
-            } else if (text.startsWith("\\left", i) && !isEscaped(text, i)) {
+            } else if (LatexRegistry.matchesCommandAt(text, i, "\\left")) {
                 depth--
                 if (depth == 0) return i
             }
@@ -816,17 +857,5 @@ object LatexStructureHelper {
         var i = idx
         while (i < text.length && text[i] == ' ') i++
         return i
-    }
-
-    private fun isAsciiLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z'
-
-    private fun isEscaped(s: String, index: Int): Boolean {
-        var count = 0
-        var k = index - 1
-        while (k >= 0 && s[k] == '\\') {
-            count++
-            k--
-        }
-        return count % 2 == 1
     }
 }

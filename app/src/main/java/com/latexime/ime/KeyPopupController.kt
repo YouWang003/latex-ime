@@ -1,7 +1,6 @@
 package com.latexime.ime
 
 import android.content.Context
-import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -12,10 +11,6 @@ import android.widget.TextView
  * 按键按压放大气泡预览控制器，预计算尺寸并复用定位数组与 [TextView]。
  */
 class KeyPopupController(private val context: Context) {
-
-    companion object {
-        private val TYPEFACE_MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    }
 
     private val dm = context.resources.displayMetrics
     private val minWidthPx: Int = dp(50f)
@@ -32,7 +27,7 @@ class KeyPopupController(private val context: Context) {
         val tv = popupText ?: TextView(context).apply {
             gravity = Gravity.CENTER
             textSize = 24f
-            typeface = TYPEFACE_MEDIUM
+            typeface = UiHelpers.TYPEFACE_MEDIUM
             includeFontPadding = false
             setBackgroundResource(R.drawable.bg_key_popup)
             setTextColor(color(R.color.key_text))

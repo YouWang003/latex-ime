@@ -37,14 +37,16 @@ object LatexPreviewProjector {
         val safeCursor = cursor.coerceIn(0, source.length)
 
         val protectedArgRanges = findProtectedArgBraceRanges(source)
+        val verbRanges = findVerbRanges(source)
+        var verbIdx = 0
         val pureTextRanges = findCommandBodyRanges(source, PURE_TEXT_CMD_PREFIXES)
         var pureTextIdx = 0
         val mathTextRanges = findCommandBodyRanges(source, MATH_TEXT_CMD_PREFIXES)
         var mathTextIdx = 0
-        val slots = collectEmptySlots(source, safeCursor, protectedArgRanges)
+        val slots = collectEmptySlots(source, safeCursor, protectedArgRanges, verbRanges)
         val slotByStart = slots.associateBy { it.replaceStart }
         val caretInSlot = slots.any { it.isActive }
-        val suppressCaret = caretInSlot || isCaretInSensitivePosition(source, safeCursor, protectedArgRanges)
+        val suppressCaret = caretInSlot || isCaretInSensitivePosition(source, safeCursor, protectedArgRanges, verbRanges)
 
         val out = StringBuilder(source.length * 2)
         var i = 0
@@ -70,10 +72,10 @@ object LatexPreviewProjector {
                     out.append("\\htmlData{pos=").append(slot.activePos).append("}{")
                     out.append("\\htmlClass{ime-slot-active}{")
                     out.append(CARET_ANCHOR)
-                    out.append("\\phantom{x}}}")
+                    out.append("\\phantom{0}}}")
                 } else {
                     out.append("\\htmlData{pos=").append(slot.defaultPos).append("}{")
-                    out.append("\\htmlClass{ime-slot}{\\phantom{x}}}")
+                    out.append("\\htmlClass{ime-slot}{\\phantom{0}}}")
                 }
                 if (slot.wrapBraces) out.append('}')
                 i = slot.replaceEnd
@@ -84,21 +86,43 @@ object LatexPreviewProjector {
 
             val ch = source[i]
 
+            // \verb / \verb* 区间整体不透明，跳过光标与宏包装
+            while (verbIdx < verbRanges.size && i > verbRanges[verbIdx].last) {
+                verbIdx++
+            }
+            if (verbIdx < verbRanges.size && i in verbRanges[verbIdx]) {
+                val endInclusive = verbRanges[verbIdx].last
+                out.append(source, i, endInclusive + 1)
+                i = endInclusive + 1
+                continue
+            }
+
+            // \text{...} / \textbf{...} 内部按原文本输出，避免数学模式宏、符号包装与角标规则干扰文本内容（基于预扫描区间 O(1) 判定）
+            while (pureTextIdx < pureTextRanges.size && i > pureTextRanges[pureTextIdx].last) {
+                pureTextIdx++
+            }
+            if (pureTextIdx < pureTextRanges.size && i in pureTextRanges[pureTextIdx]) {
+                out.append(ch)
+                i++
+                continue
+            }
+
             // 换行 \\ 与特殊转义字符（\{, \}, \|, \%, \$, \&, \_, \ , \, 等）
             if (ch == '\\') {
-                if (i + 1 < source.length && !isAsciiLetter(source[i + 1])) {
+                if (i + 1 < source.length && !LatexRegistry.isAsciiLetter(source[i + 1])) {
                     val end = i + 2
                     val esc = source.substring(i, end)
                     out.append(esc)
                     i = end
                     continue
                 }
-                if (i + 1 < source.length && isAsciiLetter(source[i + 1])) {
+                if (i + 1 < source.length && LatexRegistry.isAsciiLetter(source[i + 1])) {
                     var end = i + 1
-                    while (end < source.length && isAsciiLetter(source[end])) {
+                    while (end < source.length && LatexRegistry.isAsciiLetter(source[end])) {
                         end++
                     }
                     val cmd = source.substring(i, end)
+                    val inMathText = isInSortedRanges(mathTextRanges, i)
                     when {
                         cmd == "\\begin" || cmd == "\\end" || cmd in LatexRegistry.RAW_FIRST_ARG_CMDS -> {
                             out.append(cmd)
@@ -113,7 +137,7 @@ object LatexPreviewProjector {
                             }
                             i = end
                         }
-                        cmd in LatexRegistry.STRUCTURAL_CMDS || cmd in LatexRegistry.BIG_OPS -> {
+                        inMathText || cmd in LatexRegistry.STRUCTURAL_CMDS || cmd in LatexRegistry.BIG_OPS -> {
                             out.append(cmd)
                             i = end
                         }
@@ -147,16 +171,6 @@ object LatexPreviewProjector {
                 continue
             }
 
-            // \text{...} / \textbf{...} 内部按原文本输出，避免数学模式宏与角标规则干扰文本内容（基于预扫描区间 O(1) 判定）
-            while (pureTextIdx < pureTextRanges.size && i > pureTextRanges[pureTextIdx].last) {
-                pureTextIdx++
-            }
-            if (pureTextIdx < pureTextRanges.size && i in pureTextRanges[pureTextIdx]) {
-                out.append(ch)
-                i++
-                continue
-            }
-
             // 角标符 ^ 或 _：如果后方是裸单字符/无括号位置，妥善处理光标与包裹
             if (ch == '^' || ch == '_') {
                 out.append(ch)
@@ -171,6 +185,17 @@ object LatexPreviewProjector {
                         if (j < source.length && isBareAtomStart(source, j)) {
                             val atomEnd = findSingleBareAtomEnd(source, j)
                             val atom = source.substring(j, atomEnd)
+                            val isArgTakingCmd = atom.startsWith("\\") && (
+                                atom == "\\begin" ||
+                                    atom == "\\end" ||
+                                    atom in LatexRegistry.STRUCTURAL_CMDS ||
+                                    atom in LatexRegistry.RAW_FIRST_ARG_CMDS
+                                )
+                            if (isArgTakingCmd) {
+                                out.append(source, nextIdx, j)
+                                i = j
+                                continue
+                            }
                             if (isInSortedRanges(mathTextRanges, j)) {
                                 out.append('{').append(CARET_ANCHOR).append(atom).append('}')
                             } else {
@@ -238,8 +263,6 @@ object LatexPreviewProjector {
      */
     const val CARET_ANCHOR = "\\htmlId{ime-caret-anchor}{}"
 
-    private fun isAsciiLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z'
-
     private fun isBareAtomStart(s: String, idx: Int): Boolean {
         val c = s[idx]
         return c.isLetterOrDigit() || c == '\\'
@@ -248,7 +271,7 @@ object LatexPreviewProjector {
     private fun findSingleBareAtomEnd(s: String, start: Int): Int {
         if (s[start] == '\\') {
             var k = start + 1
-            while (k < s.length && isAsciiLetter(s[k])) k++
+            while (k < s.length && LatexRegistry.isAsciiLetter(s[k])) k++
             return if (k == start + 1 && k < s.length) k + 1 else k
         }
         return start + 1
@@ -259,7 +282,7 @@ object LatexPreviewProjector {
         while (k >= 0 && source[k] == ' ') k--
         if (k < 0) return false
         if (source[k] != '^' && source[k] != '_') return false
-        return !isEscaped(source, k)
+        return !LatexRegistry.isEscaped(source, k)
     }
 
     /** 查找所有 `\begin{env}`、`\\end{env}` 与 [RAW_FIRST_ARG_CMDS] 的受保护 `{...}` 区间。 */
@@ -267,9 +290,9 @@ object LatexPreviewProjector {
         val result = ArrayList<IntRange>()
         var i = 0
         while (i < source.length) {
-            if (source[i] == '\\' && !isEscaped(source, i)) {
+            if (source[i] == '\\' && !LatexRegistry.isEscaped(source, i)) {
                 var end = i + 1
-                while (end < source.length && isAsciiLetter(source[end])) {
+                while (end < source.length && LatexRegistry.isAsciiLetter(source[end])) {
                     end++
                 }
                 val cmd = source.substring(i, end)
@@ -330,15 +353,15 @@ object LatexPreviewProjector {
     private fun findIncompleteCommandToken(source: String, cursor: Int): String? {
         if (cursor <= 0) return null
         var k = cursor - 1
-        while (k >= 0 && isAsciiLetter(source[k])) {
+        while (k >= 0 && LatexRegistry.isAsciiLetter(source[k])) {
             k--
         }
-        if (k < 0 || source[k] != '\\' || isEscaped(source, k)) return null
+        if (k < 0 || source[k] != '\\' || LatexRegistry.isEscaped(source, k)) return null
         if (k + 1 == cursor) {
             return "\\"
         }
         var end = cursor
-        while (end < source.length && isAsciiLetter(source[end])) {
+        while (end < source.length && LatexRegistry.isAsciiLetter(source[end])) {
             end++
         }
         return source.substring(k, end)
@@ -354,10 +377,10 @@ object LatexPreviewProjector {
         var i = 0
         while (i < source.length) {
             val ch = source[i]
-            if (ch == '\\' && !isEscaped(source, i)) {
-                if (i + 1 < source.length && isAsciiLetter(source[i + 1])) {
+            if (ch == '\\' && !LatexRegistry.isEscaped(source, i)) {
+                if (i + 1 < source.length && LatexRegistry.isAsciiLetter(source[i + 1])) {
                     var end = i + 1
-                    while (end < source.length && isAsciiLetter(source[end])) end++
+                    while (end < source.length && LatexRegistry.isAsciiLetter(source[end])) end++
                     val cmd = source.substring(i, end)
                     when (cmd) {
                         "\\left" -> leftCount++
@@ -400,9 +423,9 @@ object LatexPreviewProjector {
                 continue
             }
 
-            if (ch == '{' && !isEscaped(source, i)) {
+            if (ch == '{' && !LatexRegistry.isEscaped(source, i)) {
                 braceDepth++
-            } else if (ch == '}' && !isEscaped(source, i)) {
+            } else if (ch == '}' && !LatexRegistry.isEscaped(source, i)) {
                 if (braceDepth > 0) braceDepth--
             } else if (openSqrtOpt && ch == ']') {
                 openSqrtOpt = false
@@ -416,7 +439,7 @@ object LatexPreviewProjector {
 
         var tail = source.length - 1
         while (tail >= 0 && source[tail] == ' ') tail--
-        if (tail >= 0 && (source[tail] == '^' || source[tail] == '_') && !isEscaped(source, tail)) {
+        if (tail >= 0 && (source[tail] == '^' || source[tail] == '_') && !LatexRegistry.isEscaped(source, tail)) {
             return true
         }
         return false
@@ -425,16 +448,17 @@ object LatexPreviewProjector {
     private fun collectEmptySlots(
         source: String,
         cursor: Int,
-        envNameRanges: List<IntRange>
+        envNameRanges: List<IntRange>,
+        verbRanges: List<IntRange>
     ): List<EmptySlot> {
         val slots = ArrayList<EmptySlot>()
 
         // 1. 收集普通空花括号 {}（中间全为空白）
         var i = 0
         while (i < source.length) {
-            if (source[i] == '{' && !isEscaped(source, i)) {
-                val inEnvName = envNameRanges.any { i in it }
-                if (!inEnvName) {
+            if (source[i] == '{' && !LatexRegistry.isEscaped(source, i)) {
+                val inProtected = envNameRanges.any { i in it } || verbRanges.any { i in it }
+                if (!inProtected) {
                     var j = i + 1
                     while (j < source.length && source[j] == ' ') j++
                     if (j < source.length && source[j] == '}') {
@@ -467,6 +491,8 @@ object LatexPreviewProjector {
                     // 避免与已被普通空花括号消费的区间冲突
                     val overlaps = slots.any {
                         cell.first < it.replaceEnd && (cell.last + 1) > it.replaceStart
+                    } || verbRanges.any {
+                        cell.first <= it.last && cell.last >= it.first
                     }
                     if (!overlaps) {
                         val cellStart = cell.first
@@ -500,7 +526,7 @@ object LatexPreviewProjector {
         val stack = ArrayDeque<Pair<String, Int>>()
         var i = 0
         while (i < source.length) {
-            if (source.startsWith("\\begin{", i) && !isEscaped(source, i)) {
+            if (source.startsWith("\\begin{", i) && !LatexRegistry.isEscaped(source, i)) {
                 val close = source.indexOf('}', i + 7)
                 if (close > i + 7) {
                     val env = source.substring(i + 7, close)
@@ -509,7 +535,7 @@ object LatexPreviewProjector {
                     continue
                 }
             }
-            if (source.startsWith("\\end{", i) && !isEscaped(source, i)) {
+            if (source.startsWith("\\end{", i) && !LatexRegistry.isEscaped(source, i)) {
                 val close = source.indexOf('}', i + 5)
                 if (close > i + 5) {
                     val env = source.substring(i + 5, close)
@@ -536,33 +562,33 @@ object LatexPreviewProjector {
         var cellStart = start
         var i = start
         while (i < end) {
-            if (source.startsWith("\\begin{", i) && !isEscaped(source, i)) {
+            if (source.startsWith("\\begin{", i) && !LatexRegistry.isEscaped(source, i)) {
                 envDepth++
                 val c = source.indexOf('}', i + 7)
                 if (c in (i + 7) until end) {
                     i = c + 1
                     continue
                 }
-            } else if (source.startsWith("\\end{", i) && !isEscaped(source, i)) {
+            } else if (source.startsWith("\\end{", i) && !LatexRegistry.isEscaped(source, i)) {
                 if (envDepth > 0) envDepth--
                 val c = source.indexOf('}', i + 5)
                 if (c in (i + 5) until end) {
                     i = c + 1
                     continue
                 }
-            } else if (source[i] == '{' && !isEscaped(source, i)) {
+            } else if (source[i] == '{' && !LatexRegistry.isEscaped(source, i)) {
                 braceDepth++
-            } else if (source[i] == '}' && !isEscaped(source, i)) {
+            } else if (source[i] == '}' && !LatexRegistry.isEscaped(source, i)) {
                 if (braceDepth > 0) braceDepth--
             } else if (braceDepth == 0 && envDepth == 0) {
-                if (source[i] == '&' && !isEscaped(source, i)) {
+                if (source[i] == '&' && !LatexRegistry.isEscaped(source, i)) {
                     if (i - 1 >= cellStart) {
                         cells.add(cellStart..(i - 1))
                     } else {
                         // 相邻 '&&'，插入虚拟空范围不替换，只处理非零宽空白单元格
                     }
                     cellStart = i + 1
-                } else if (i + 1 < end && source[i] == '\\' && source[i + 1] == '\\' && !isEscaped(source, i)) {
+                } else if (i + 1 < end && source[i] == '\\' && source[i + 1] == '\\' && !LatexRegistry.isEscaped(source, i)) {
                     if (i - 1 >= cellStart) {
                         cells.add(cellStart..(i - 1))
                     }
@@ -583,8 +609,12 @@ object LatexPreviewProjector {
     private fun isCaretInSensitivePosition(
         source: String,
         cursor: Int,
-        envNameRanges: List<IntRange>
+        envNameRanges: List<IntRange>,
+        verbRanges: List<IntRange>
     ): Boolean {
+        // 0. \verb / \verb* 字面量内部禁止注入锚点
+        if (verbRanges.any { cursor in (it.first + 1)..it.last }) return true
+
         // 1. \begin{...} / \end{...} 环境名内部
         if (envNameRanges.any { cursor in (it.first + 1)..it.last }) return true
 
@@ -595,32 +625,41 @@ object LatexPreviewProjector {
             if ((prev == '}' || prev == ']') && next == '{') return true
         }
 
-        // 2. \command 命令字母内部（例如 \fr|ac 或刚敲完 \fr|）
+        // 3. 角标边界：^/_ 与 { 之间，或底数/角标后紧接 ^/_ 之前（防止报错及拆散上下限）
+        var nextNonSpace = cursor
+        while (nextNonSpace < source.length && source[nextNonSpace] == ' ') nextNonSpace++
+        if (nextNonSpace < source.length) {
+            val nextCh = source[nextNonSpace]
+            if (cursor > 0 && (nextCh == '^' || nextCh == '_') && !LatexRegistry.isEscaped(source, nextNonSpace)) {
+                return true
+            }
+            if (nextCh == '{' && !LatexRegistry.isEscaped(source, nextNonSpace)) {
+                var prevNonSpace = cursor - 1
+                while (prevNonSpace >= 0 && source[prevNonSpace] == ' ') prevNonSpace--
+                if (prevNonSpace >= 0 &&
+                    (source[prevNonSpace] == '^' || source[prevNonSpace] == '_') &&
+                    !LatexRegistry.isEscaped(source, prevNonSpace)
+                ) {
+                    return true
+                }
+            }
+        }
+
+        // 4. \command 命令字母内部（例如 \fr|ac 或刚敲完 \fr|）
         if (cursor > 0) {
             var k = cursor - 1
-            while (k >= 0 && isAsciiLetter(source[k])) k--
-            if (k >= 0 && source[k] == '\\' && !isEscaped(source, k)) {
+            while (k >= 0 && LatexRegistry.isAsciiLetter(source[k])) k--
+            if (k >= 0 && source[k] == '\\' && !LatexRegistry.isEscaped(source, k)) {
                 // 刚好在 `\cmd` 字母序列内部或刚敲完未加空格的命令尾部（后面还是字母）
-                if (cursor < source.length && isAsciiLetter(source[cursor])) return true
+                if (cursor < source.length && LatexRegistry.isAsciiLetter(source[cursor])) return true
                 // 正在敲尚未完整/紧跟非分隔符的命令尾巴（如 \f|）且前面仅是反斜杠前缀
                 if (cursor - k >= 1 && k + 1 == cursor) return true // 刚敲完单个 '\'
             }
             // 光标正处于结构性命令（\frac, \sqrt 等）与其参数花括号之间
             for (cmd in LatexRegistry.STRUCTURAL_CMDS) {
                 val start = cursor - cmd.length
-                if (start >= 0 && source.startsWith(cmd, start) && !isEscaped(source, start)) {
+                if (start >= 0 && source.startsWith(cmd, start) && !LatexRegistry.isEscaped(source, start)) {
                     return true
-                }
-            }
-            // 光标正处于大算子（\sum, \int 等）与其紧邻角标 ^/_ 之间
-            for (op in LatexRegistry.BIG_OPS) {
-                val start = cursor - op.length
-                if (start >= 0 && source.startsWith(op, start) && !isEscaped(source, start)) {
-                    var n = cursor
-                    while (n < source.length && source[n] == ' ') n++
-                    if (n < source.length && (source[n] == '^' || source[n] == '_')) {
-                        return true
-                    }
                 }
             }
         }
@@ -635,11 +674,36 @@ object LatexPreviewProjector {
         return false
     }
 
+    private fun findVerbRanges(source: String): List<IntRange> {
+        val ranges = ArrayList<IntRange>()
+        var i = 0
+        while (i < source.length) {
+            if (LatexRegistry.matchesCommandAt(source, i, "\\verb")) {
+                var delimIdx = i + 5
+                if (delimIdx < source.length && source[delimIdx] == '*') {
+                    delimIdx++
+                }
+                if (delimIdx < source.length) {
+                    val delim = source[delimIdx]
+                    if (!LatexRegistry.isAsciiLetter(delim) && delim != '\n' && delim != '\r') {
+                        val close = source.indexOf(delim, delimIdx + 1)
+                        val endInclusive = if (close > delimIdx) close else source.length - 1
+                        ranges.add(i..endInclusive)
+                        i = endInclusive + 1
+                        continue
+                    }
+                }
+            }
+            i++
+        }
+        return ranges
+    }
+
     private fun findCommandBodyRanges(source: String, prefixes: Array<String>): List<IntRange> {
         val ranges = ArrayList<IntRange>()
         var i = 0
         while (i < source.length) {
-            if (source[i] == '\\' && !isEscaped(source, i)) {
+            if (source[i] == '\\' && !LatexRegistry.isEscaped(source, i)) {
                 var matchedPrefix: String? = null
                 for (p in prefixes) {
                     if (source.startsWith(p, i)) {
@@ -652,8 +716,8 @@ object LatexPreviewProjector {
                     var depth = 1
                     var k = bodyStart
                     while (k < source.length && depth > 0) {
-                        if (source[k] == '{' && !isEscaped(source, k)) depth++
-                        else if (source[k] == '}' && !isEscaped(source, k)) depth--
+                        if (source[k] == '{' && !LatexRegistry.isEscaped(source, k)) depth++
+                        else if (source[k] == '}' && !LatexRegistry.isEscaped(source, k)) depth--
                         k++
                     }
                     val bodyEndExclusive = if (depth == 0) k - 1 else source.length
@@ -667,15 +731,5 @@ object LatexPreviewProjector {
             i++
         }
         return ranges
-    }
-
-    private fun isEscaped(s: String, index: Int): Boolean {
-        var count = 0
-        var k = index - 1
-        while (k >= 0 && s[k] == '\\') {
-            count++
-            k--
-        }
-        return count % 2 == 1
     }
 }

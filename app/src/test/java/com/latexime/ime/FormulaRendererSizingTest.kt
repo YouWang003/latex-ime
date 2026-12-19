@@ -55,4 +55,40 @@ class FormulaRendererSizingTest {
         assertTrue(huge.adjustedFontPx < 52f)
         assertEquals(2.5f, huge.targetW.toFloat() / huge.targetH.toFloat(), 0.05f)
     }
+
+    @Test
+    fun computeRemainingTimeoutMsEnforcesSingleDeadlineBudget() {
+        assertEquals(
+            3200L,
+            FormulaExportCapturer.computeRemainingTimeoutMs(
+                deadlineUptimeMs = 10_000L,
+                nowUptimeMs = 6_800L,
+                maxDelayMs = 5_000L
+            )
+        )
+        assertEquals(
+            4000L,
+            FormulaExportCapturer.computeRemainingTimeoutMs(
+                deadlineUptimeMs = 10_000L,
+                nowUptimeMs = 5_000L,
+                maxDelayMs = 4_000L
+            )
+        )
+        assertEquals(
+            0L,
+            FormulaExportCapturer.computeRemainingTimeoutMs(
+                deadlineUptimeMs = 10_000L,
+                nowUptimeMs = 10_000L,
+                maxDelayMs = 5_000L
+            )
+        )
+        assertEquals(
+            0L,
+            FormulaExportCapturer.computeRemainingTimeoutMs(
+                deadlineUptimeMs = 10_000L,
+                nowUptimeMs = 11_200L,
+                maxDelayMs = 5_000L
+            )
+        )
+    }
 }

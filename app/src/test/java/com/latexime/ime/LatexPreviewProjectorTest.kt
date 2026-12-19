@@ -16,6 +16,8 @@ class LatexPreviewProjectorTest {
         assertTrue(inFirst.contains("\\htmlData{pos=6}"))
         assertTrue(inFirst.contains("\\htmlData{pos=8}"))
         assertTrue(inFirst.contains(LatexPreviewProjector.CARET_ANCHOR))
+        assertTrue(inFirst.contains("\\phantom{0}"))
+        assertFalse(inFirst.contains("\\phantom{x}"))
     }
 
     @Test
@@ -167,6 +169,8 @@ class LatexPreviewProjectorTest {
 
         val emptyText = LatexPreviewProjector.project("\\text{}", 6)
         assertTrue(emptyText.contains("\\htmlClass{ime-slot-active}"))
+        assertTrue(emptyText.contains("\\phantom{0}"))
+        assertFalse(emptyText.contains("\\phantom{x}"))
     }
 
     @Test
@@ -180,5 +184,71 @@ class LatexPreviewProjectorTest {
         val endPos = LatexPreviewProjector.project("\\mathrm{x^2}", 12)
         assertTrue(endPos.contains("\\mathrm{x^2}"))
         assertFalse(endPos.contains("\\htmlData"))
+    }
+
+    @Test
+    fun textAndMathrmCommandsDoNotWrapInnerBackslashCommands() {
+        val t1 = "\\text{a \\times b}"
+        val textWithOps = LatexPreviewProjector.project(t1, t1.length)
+        assertTrue(textWithOps.contains(t1))
+        assertFalse(textWithOps.contains("\\mathbin"))
+        assertFalse(textWithOps.contains("\\htmlData"))
+
+        val t2 = "\\text{x \\le 0}"
+        val textWithRel = LatexPreviewProjector.project(t2, t2.length)
+        assertTrue(textWithRel.contains(t2))
+        assertFalse(textWithRel.contains("\\mathrel"))
+        assertFalse(textWithRel.contains("\\htmlData"))
+
+        val t3 = "\\mathrm{\\alpha + x}"
+        val mathrmAlpha = LatexPreviewProjector.project(t3, t3.length)
+        assertTrue(mathrmAlpha.contains(t3))
+        assertFalse(mathrmAlpha.contains("\\htmlData"))
+    }
+
+    @Test
+    fun bareScriptBeforeStructuralCommandDoesNotSplitCommandFromArgs() {
+        val fracExp = LatexPreviewProjector.project("x^\\frac{1}{2}", 2)
+        assertFalse(fracExp.contains("{\\frac}"))
+        assertFalse(fracExp.contains("{${LatexPreviewProjector.CARET_ANCHOR}\\htmlData"))
+        assertTrue(fracExp.contains("^\\frac{"))
+
+        val sqrtExp = LatexPreviewProjector.project("x^\\sqrt{2}", 2)
+        assertFalse(sqrtExp.contains("{\\sqrt}"))
+        assertTrue(sqrtExp.contains("^\\sqrt{"))
+    }
+
+    @Test
+    fun caretAtScriptBoundariesIsSuppressedToKeepValidKatex() {
+        val afterCaretBeforeBrace = LatexPreviewProjector.project("x^{2}", 2)
+        assertFalse(afterCaretBeforeBrace.contains(LatexPreviewProjector.CARET_ANCHOR))
+
+        val beforeCaretAfterBase = LatexPreviewProjector.project("x^{2}", 1)
+        assertFalse(beforeCaretAfterBase.contains(LatexPreviewProjector.CARET_ANCHOR))
+
+        val betweenSubAndSup = LatexPreviewProjector.project("\\sum_{i=1}^{n}", 10)
+        assertFalse(betweenSubAndSup.contains(LatexPreviewProjector.CARET_ANCHOR))
+    }
+
+    @Test
+    fun verbSpansRemainOpaqueToCaretAndEmptySlots() {
+        val textVerb = "\\text{\\verb|abc|}"
+        val insideVerb = LatexPreviewProjector.project(textVerb, 13)
+        assertTrue(insideVerb.contains("\\verb|abc|"))
+        assertFalse(insideVerb.contains(LatexPreviewProjector.CARET_ANCHOR))
+
+        val plainVerbEmptyBraces = LatexPreviewProjector.project("\\verb|{}|", 7)
+        assertEquals("\\verb|{}|", plainVerbEmptyBraces)
+        assertFalse(plainVerbEmptyBraces.contains("ime-slot"))
+
+        val starredVerbEmptyBraces = LatexPreviewProjector.project("\\verb*+{}+", 8)
+        assertEquals("\\verb*+{}+", starredVerbEmptyBraces)
+        assertFalse(starredVerbEmptyBraces.contains("ime-slot"))
+
+        val beforeVerb = LatexPreviewProjector.project("\\verb|abc|", 0)
+        assertEquals("${LatexPreviewProjector.CARET_ANCHOR}\\verb|abc|", beforeVerb)
+
+        val afterVerb = LatexPreviewProjector.project("\\verb|abc|", 10)
+        assertEquals("\\verb|abc|${LatexPreviewProjector.CARET_ANCHOR}", afterVerb)
     }
 }

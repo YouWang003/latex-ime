@@ -87,6 +87,75 @@ class LatexConsistencyTest {
     }
 
     @Test
+    fun previewHtmlGuardsStaleHoldCaretAndSlotMetrics() {
+        val previewHtml = resolveProjectFile("src/main/assets/katex/preview.html")
+        val content = previewHtml.readText()
+
+        assertTrue(
+            "preview.html 应使用 isInsertionSuperset 限制 is-stale 保留条件",
+            content.contains("function isInsertionSuperset") &&
+                content.contains("hasVisibleValidContent() && isInsertionSuperset(lastValidRaw, currentRaw)")
+        )
+        assertFalse(
+            "is-stale 态不得依赖被 CSS animation 覆盖的 opacity='0.35'",
+            content.contains("caretOverlay.style.opacity = '0.35'")
+        )
+        assertTrue(
+            "positionCaretOverlay 应在 is-stale / is-pending 态隐藏光标",
+            Regex("""function positionCaretOverlay[\s\S]*?out\.classList\.contains\('is-stale'\)[\s\S]*?out\.classList\.contains\('is-pending'\)""")
+                .containsMatchIn(content)
+        )
+
+        val slotBlockMatch = Regex("""\.ime-slot,\s*\.ime-slot-active\s*\{([^}]*)\}""").find(content)
+        assertNotNull("preview.html 中缺少 .ime-slot, .ime-slot-active 公共样式块", slotBlockMatch)
+        val slotBlock = slotBlockMatch!!.groupValues[1]
+        assertTrue(
+            "空槽样式应使用 vertical-align: baseline",
+            slotBlock.contains("vertical-align: baseline")
+        )
+        assertTrue(
+            "空槽样式应使用 overflow: hidden 防止撑破行高",
+            slotBlock.contains("overflow: hidden")
+        )
+        assertFalse(
+            "空槽样式不应再使用 vertical-align: middle",
+            slotBlock.contains("vertical-align: middle")
+        )
+        assertTrue(
+            "preview.html 应清零 .katex-display 默认外边距避免 refit 压小公式",
+            Regex("""\.katex-display\s*\{[^}]*margin:\s*0""").containsMatchIn(content)
+        )
+        assertFalse(
+            "positionCaretOverlay 找不到锚点时不应重置 wrap.scrollLeft/scrollTop",
+            Regex("""if\s*\(!anchor\)\s*\{[^}]*scrollLeft\s*=\s*0""").containsMatchIn(content)
+        )
+    }
+
+    @Test
+    fun exportCapturerAndBackspaceKeepSafetyGuards() {
+        val capturer = resolveProjectFile("src/main/java/com/latexime/ime/FormulaExportCapturer.kt").readText()
+        assertTrue(
+            "FormulaExportCapturer 应通过 activeRequestId 隔离跨请求异步回调",
+            capturer.contains("activeRequestId") && capturer.contains("isRequestActive(")
+        )
+        assertTrue(
+            "FormulaExportCapturer 应复用单一总超时 deadline",
+            capturer.contains("computeRemainingTimeoutMs(")
+        )
+        assertTrue(
+            "FormulaExportCapturer.failActiveCapture 应在早期失败时隐藏 exportWebView",
+            capturer.contains("exportWebView?.visibility = View.INVISIBLE")
+        )
+
+        val imeService = resolveProjectFile("src/main/java/com/latexime/ime/LaTeXImeService.kt").readText()
+        assertTrue(
+            "doBackspace 应同时保留 deleteSurroundingTextInCodePoints 与旧版 deleteSurroundingText 回退",
+            imeService.contains("deleteSurroundingTextInCodePoints(1, 0)") &&
+                imeService.contains("deleteSurroundingText(deleteChars, 0)")
+        )
+    }
+
+    @Test
     fun landscapeLayoutsKeepViewIdsAndCompactHeight() {
         val portInput = resolveProjectFile("src/main/res/layout/input_view.xml")
         val landInput = resolveProjectFile("src/main/res/layout-land/input_view.xml")

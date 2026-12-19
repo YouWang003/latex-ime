@@ -42,6 +42,7 @@ class FormulaExporter {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val isShutdown = AtomicBoolean(false)
+    private val exportInFlight = AtomicBoolean(false)
 
     fun export(
         context: Context,
@@ -56,24 +57,34 @@ class FormulaExporter {
             onComplete(Result.FAILED)
             return
         }
+        if (!exportInFlight.compareAndSet(false, true)) {
+            onComplete(Result.BUSY)
+            return
+        }
+        fun finish(result: Result) {
+            exportInFlight.set(false)
+            onComplete(result)
+        }
         val appCtx = context.applicationContext
         val density = appCtx.resources.displayMetrics.density.coerceAtLeast(1f)
         val keepGallery = Prefs.keepGalleryHistory(appCtx)
 
         val accepted = renderer.captureAsync(rawTex, scale) { rawBitmap ->
             if (isShutdown.get()) {
+                exportInFlight.set(false)
                 if (rawBitmap != null && !rawBitmap.isRecycled) {
                     rawBitmap.recycle()
                 }
                 return@captureAsync
             }
             if (rawBitmap == null) {
-                onComplete(Result.FAILED)
+                finish(Result.FAILED)
                 return@captureAsync
             }
             try {
                 executor.execute {
                     if (isShutdown.get()) {
+                        exportInFlight.set(false)
                         if (!rawBitmap.isRecycled) rawBitmap.recycle()
                         return@execute
                     }
@@ -96,26 +107,33 @@ class FormulaExporter {
                         }
                     }
 
-                    if (isShutdown.get()) return@execute
+                    if (isShutdown.get()) {
+                        exportInFlight.set(false)
+                        return@execute
+                    }
                     mainHandler.post {
-                        if (isShutdown.get()) return@post
+                        if (isShutdown.get()) {
+                            exportInFlight.set(false)
+                            return@post
+                        }
                         if (uri == null) {
-                            onComplete(Result.FAILED)
+                            finish(Result.FAILED)
                             return@post
                         }
                         val result = when (action) {
                             ExportAction.CLIPBOARD -> copyToClipboard(appCtx, uri)
                             ExportAction.SHARE -> shareImage(appCtx, uri)
                         }
-                        onComplete(result)
+                        finish(result)
                     }
                 }
             } catch (_: RejectedExecutionException) {
+                exportInFlight.set(false)
                 if (!rawBitmap.isRecycled) rawBitmap.recycle()
             }
         }
         if (!accepted) {
-            onComplete(Result.BUSY)
+            finish(Result.BUSY)
         }
     }
 
@@ -220,7 +238,7 @@ class FormulaExporter {
             }
             out
         } catch (_: Throwable) {
-            src
+            null
         }
     }
 

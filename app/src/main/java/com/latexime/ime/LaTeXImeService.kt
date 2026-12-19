@@ -3,7 +3,6 @@ package com.latexime.ime
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -46,9 +45,6 @@ class LaTeXImeService : InputMethodService() {
     companion object {
         private const val DOUBLE_TAP_WINDOW_MS = 400L
 
-        private val TYPEFACE_MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        private val TYPEFACE_NORMAL: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-
         private val MATH_LONG_PRESS_MAP = mapOf(
             "{" to "(",
             "}" to ")",
@@ -68,7 +64,6 @@ class LaTeXImeService : InputMethodService() {
     // ---- 视图 ----
     private var root: View? = null
     private var previewFrame: PreviewContainerView? = null
-    private var webView: WebView? = null
     private var placeholder: TextView? = null
     private var btnCloseCompletion: TextView? = null
     private var btnOutput: TextView? = null
@@ -152,7 +147,7 @@ class LaTeXImeService : InputMethodService() {
 
         keyPopupController = KeyPopupController(this)
         bindViews(view)
-        initRenderer()
+        initRenderer(view)
         initAssistControllers(view)
         bindKeyboard(view)
         initPanels(view)
@@ -171,7 +166,7 @@ class LaTeXImeService : InputMethodService() {
         window?.window?.apply {
             setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
         }
-        syncLocaleIfNeeded()
+        syncLocaleIfNeeded(forceRender = false)
         renderer?.setDisplayMode(Prefs.displayModePreview(this))
         completionController?.dismiss()
         updateOutputButtonLabel()
@@ -235,7 +230,6 @@ class LaTeXImeService : InputMethodService() {
         handler.removeCallbacksAndMessages(null)
         renderer?.destroy()
         renderer = null
-        webView = null
         previewFrame = null
         letterKeys.clear()
         keyButtons.clear()
@@ -248,7 +242,6 @@ class LaTeXImeService : InputMethodService() {
 
     private fun bindViews(view: View) {
         previewFrame = view.findViewById(R.id.previewFrame)
-        webView = view.findViewById(R.id.previewWebView)
         placeholder = view.findViewById(R.id.previewPlaceholder)
         btnCloseCompletion = view.findViewById(R.id.btnCloseCompletion)
         btnOutput = view.findViewById(R.id.btnOutput)
@@ -273,8 +266,8 @@ class LaTeXImeService : InputMethodService() {
         panelHistory = view.findViewById(R.id.panelHistory)
     }
 
-    private fun initRenderer() {
-        val preview = webView ?: return
+    private fun initRenderer(view: View) {
+        val preview = view.findViewById<WebView>(R.id.previewWebView) ?: return
         val host = previewFrame ?: return
         preview.isFocusable = false
         preview.isFocusableInTouchMode = false
@@ -810,11 +803,22 @@ class LaTeXImeService : InputMethodService() {
             return true
         }
 
-        if (ic.getTextBeforeCursor(1, 0).isNullOrEmpty()) {
+        val before = ic.getTextBeforeCursor(2, 0)
+        if (before.isNullOrEmpty()) {
             return false
         }
 
-        if (ic.deleteSurroundingText(1, 0)) {
+        if (ic.deleteSurroundingTextInCodePoints(1, 0)) {
+            deadDeleteCount = 0
+            return true
+        }
+
+        // 部分旧版自定义 InputConnection 对码点删除返回 false，回退为代理对安全的 UTF-16 删除
+        val deleteChars = if (before.length >= 2 &&
+            Character.isLowSurrogate(before[before.length - 1]) &&
+            Character.isHighSurrogate(before[before.length - 2])
+        ) 2 else 1
+        if (ic.deleteSurroundingText(deleteChars, 0)) {
             deadDeleteCount = 0
             return true
         }
@@ -841,17 +845,17 @@ class LaTeXImeService : InputMethodService() {
         btnShift?.apply {
             when (shiftState) {
                 ShiftState.OFF -> {
-                    setText(R.string.key_shift)
+                    text = s(R.string.key_shift)
                     setTextColor(color(R.color.key_text_func))
                     setBackgroundResource(R.drawable.bg_key_pill)
                 }
                 ShiftState.ONCE -> {
-                    setText(R.string.key_shift)
+                    text = s(R.string.key_shift)
                     setTextColor(color(R.color.chip_text))
                     setBackgroundResource(R.drawable.bg_chip)
                 }
                 ShiftState.LOCKED -> {
-                    setText(R.string.key_shift_locked)
+                    text = s(R.string.key_shift_locked)
                     setTextColor(color(R.color.key_text_accent))
                     setBackgroundResource(R.drawable.bg_key_pill_accent)
                 }
@@ -910,7 +914,7 @@ class LaTeXImeService : InputMethodService() {
             if (active) R.drawable.bg_tab_active else R.drawable.bg_tab
         )
         tab.setTextColor(color(if (active) R.color.tab_active_text else R.color.tab_text))
-        tab.typeface = if (active) TYPEFACE_MEDIUM else TYPEFACE_NORMAL
+        tab.typeface = if (active) UiHelpers.TYPEFACE_MEDIUM else UiHelpers.TYPEFACE_NORMAL
     }
 
     // =====================================================================
@@ -1028,7 +1032,7 @@ class LaTeXImeService : InputMethodService() {
         view.requestApplyInsets()
     }
 
-    private fun syncLocaleIfNeeded(): Boolean {
+    private fun syncLocaleIfNeeded(forceRender: Boolean = true): Boolean {
         val langKey = currentLanguageKey()
         if (langKey == lastLanguageTag) return false
         lastLanguageTag = langKey
@@ -1040,7 +1044,7 @@ class LaTeXImeService : InputMethodService() {
         symbolController?.updateLocale(uiContext, panelState.symbolLocked)
         historyController?.updateLocale(uiContext, panelState.historyLocked)
         applyLocalizedTexts()
-        if (buffer.isNotEmpty) {
+        if (forceRender && buffer.isNotEmpty) {
             renderer?.render(buffer.text, buffer.cursor, force = true)
         }
         return true

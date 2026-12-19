@@ -103,4 +103,23 @@ internal object LatexRegistry {
         "\\left", "\\right", "\\langle", "\\lfloor", "\\lceil",
         "\\quad", "\\qquad", "\\enspace", "\\begin", "\\end"
     )
+
+    fun isAsciiLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z'
+
+    fun isEscaped(s: CharSequence, index: Int): Boolean {
+        var count = 0
+        var k = index - 1
+        while (k >= 0 && s[k] == '\\') {
+            count++
+            k--
+        }
+        return count % 2 == 1
+    }
+
+    fun matchesCommandAt(text: CharSequence, index: Int, command: String): Boolean {
+        if (index < 0 || index + command.length > text.length) return false
+        if (!text.startsWith(command, index) || isEscaped(text, index)) return false
+        val end = index + command.length
+        return end >= text.length || !isAsciiLetter(text[end])
+    }
 }

@@ -1,7 +1,6 @@
 package com.latexime.ime
 
 import android.content.Context
-import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.HorizontalScrollView
@@ -22,11 +21,6 @@ class CompletionBarController(
     private val onHaptic: () -> Unit,
     private val onPickItem: (LatexCompleter.CompletionItem, IntRange) -> Unit
 ) {
-
-    companion object {
-        private val TYPEFACE_MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        private val TYPEFACE_NORMAL: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    }
 
     var isActive: Boolean = false
 
@@ -98,7 +92,7 @@ class CompletionBarController(
                 chip.text = item.label
                 chip.setBackgroundResource(if (isPrimary) R.drawable.bg_chip_primary else R.drawable.bg_chip)
                 chip.setTextColor(if (isPrimary) primaryColor else normalColor)
-                chip.typeface = if (isPrimary) TYPEFACE_MEDIUM else TYPEFACE_NORMAL
+                chip.typeface = if (isPrimary) UiHelpers.TYPEFACE_MEDIUM else UiHelpers.TYPEFACE_NORMAL
             } else {
                 chip.visibility = View.GONE
                 chip.tag = null

@@ -194,4 +194,83 @@ class LatexStructureHelperTest {
         assertEquals(2, ctx3.rowIndex)
         assertEquals(1, ctx3.colIndex)
     }
+
+    @Test
+    fun tryWrapTemplateWrapsLeftRightDelimitedGroups() {
+        val s1 = "\\left(x+1\\right)"
+        val r1 = LatexStructureHelper.tryWrapTemplate(s1, s1.length, "\\frac{${LatexBuffer.ANCHOR}}{}")!!
+        assertEquals("\\frac{\\left(x+1\\right)}{}", r1.text)
+
+        val s2 = "\\left ( x+1 \\right)"
+        val r2 = LatexStructureHelper.tryWrapTemplate(s2, s2.length, "\\frac{${LatexBuffer.ANCHOR}}{}")!!
+        assertEquals("\\frac{\\left ( x+1 \\right)}{}", r2.text)
+
+        val s3 = "\\left[0,1\\right)"
+        val r3 = LatexStructureHelper.tryWrapTemplate(s3, s3.length, "\\sqrt{${LatexBuffer.ANCHOR}}")!!
+        assertEquals("\\sqrt{\\left[0,1\\right)}", r3.text)
+
+        val s4 = "\\left|x\\right|"
+        val r4 = LatexStructureHelper.tryWrapTemplate(s4, s4.length, "\\frac{${LatexBuffer.ANCHOR}}{}")!!
+        assertEquals("\\frac{\\left|x\\right|}{}", r4.text)
+    }
+
+    @Test
+    fun tryWrapTemplateDoesNotSwallowNonWrappablePrefixBeforeNumber() {
+        val s = "\\times2"
+        val res = LatexStructureHelper.tryWrapTemplate(s, s.length, "\\frac{${LatexBuffer.ANCHOR}}{}")!!
+        assertEquals("\\times\\frac{2}{}", res.text)
+    }
+
+    @Test
+    fun removeMatrixColPreservesBoundarySpaces() {
+        val trailing = "\\begin{pmatrix} a& b \\\\ c& d \\end{pmatrix}"
+        val resLast = LatexStructureHelper.removeMatrixCol(trailing, trailing.indexOf(" d ") + 1)!!
+        assertEquals("\\begin{pmatrix} a \\\\ c \\end{pmatrix}", resLast.text)
+
+        val leading = "\\begin{pmatrix} a &b \\\\ c &d \\end{pmatrix}"
+        val resFirst = LatexStructureHelper.removeMatrixCol(leading, leading.indexOf(" a ") + 1)!!
+        assertEquals("\\begin{pmatrix} b \\\\ d \\end{pmatrix}", resFirst.text)
+    }
+
+    @Test
+    fun tryWrapTemplateIgnoresArrowCommandsInsideLeftRight() {
+        val fracTpl = "\\frac{${LatexBuffer.ANCHOR}}{}"
+        val sqrtTpl = "\\sqrt{${LatexBuffer.ANCHOR}}"
+
+        val s1 = "\\left(x\\leftarrow y\\right)"
+        assertEquals(
+            "\\frac{\\left(x\\leftarrow y\\right)}{}",
+            LatexStructureHelper.tryWrapTemplate(s1, s1.length, fracTpl)!!.text
+        )
+
+        val s2 = "\\left(x\\rightarrow y\\right)"
+        assertEquals(
+            "\\frac{\\left(x\\rightarrow y\\right)}{}",
+            LatexStructureHelper.tryWrapTemplate(s2, s2.length, fracTpl)!!.text
+        )
+
+        val s3 = "\\left[x\\leftrightarrow y\\right]"
+        assertEquals(
+            "\\sqrt{\\left[x\\leftrightarrow y\\right]}",
+            LatexStructureHelper.tryWrapTemplate(s3, s3.length, sqrtTpl)!!.text
+        )
+
+        val s4 = "\\left|x\\leftarrow y\\right|"
+        assertEquals(
+            "\\frac{\\left|x\\leftarrow y\\right|}{}",
+            LatexStructureHelper.tryWrapTemplate(s4, s4.length, fracTpl)!!.text
+        )
+    }
+
+    @Test
+    fun matrixCursorInsideRowBreakBelongsToPrecedingRow() {
+        val m = "\\begin{pmatrix} a & b \\\\ c & d \\\\ e & f \\end{pmatrix}"
+        val midBreak = m.indexOf("\\\\") + 1
+        val ctx = LatexStructureHelper.detectContext(m, midBreak)
+            as LatexStructureHelper.StructureContext.MatrixContext
+        assertEquals(0, ctx.rowIndex)
+
+        val removed = LatexStructureHelper.removeMatrixRow(m, midBreak)!!
+        assertEquals("\\begin{pmatrix} c & d \\\\ e & f \\end{pmatrix}", removed.text)
+    }
 }

@@ -65,13 +65,13 @@ class LatexBuffer(
         if (ch.isEmpty()) return
         if (ch.length == 1) {
             val c = ch[0]
-            if (isCloser(c) && cursor < sb.length && sb[cursor] == c && !isEscaped(cursor)) {
+            if (isCloser(c) && cursor < sb.length && sb[cursor] == c && !LatexRegistry.isEscaped(sb, cursor)) {
                 lastOpWasSingleCharInsert = false
                 cursor++
                 return
             }
             val pair = autoPairFor(c)
-            if (pair != null && !isEscaped(cursor) && shouldAutoPair()) {
+            if (pair != null && !LatexRegistry.isEscaped(sb, cursor) && shouldAutoPair()) {
                 lastOpWasSingleCharInsert = false
                 pushUndo()
                 sb.insert(cursor, pair)
@@ -185,7 +185,7 @@ class LatexBuffer(
         for (i in cursor until sb.length - 1) {
             val open = sb[i]
             val close = sb[i + 1]
-            if (!isEscaped(i) && !isEscaped(i + 1) &&
+            if (!LatexRegistry.isEscaped(sb, i) && !LatexRegistry.isEscaped(sb, i + 1) &&
                 ((open == '{' && close == '}') ||
                     (open == '[' && close == ']') ||
                     (open == '(' && close == ')'))
@@ -197,15 +197,15 @@ class LatexBuffer(
         var i = cursor
         while (i < sb.length) {
             val c = sb[i]
-            if (isCloser(c) && !isEscaped(i)) {
+            if (isCloser(c) && !LatexRegistry.isEscaped(sb, i)) {
                 return setCursor(i + 1)
             }
-            if (c == '&' && !isEscaped(i)) {
+            if (c == '&' && !LatexRegistry.isEscaped(sb, i)) {
                 var target = i + 1
                 if (target < sb.length && sb[target] == ' ') target++
                 return setCursor(target)
             }
-            if (c == '\\' && i + 1 < sb.length && sb[i + 1] == '\\' && !isEscaped(i)) {
+            if (c == '\\' && i + 1 < sb.length && sb[i + 1] == '\\' && !LatexRegistry.isEscaped(sb, i)) {
                 var target = i + 2
                 if (target < sb.length && sb[target] == ' ') target++
                 return setCursor(target)
@@ -222,9 +222,9 @@ class LatexBuffer(
      */
     fun currentCommandRange(): IntRange? {
         if (cursor < 2 || cursor > sb.length) return null
-        if (cursor < sb.length && isAsciiLetter(sb[cursor])) return null
+        if (cursor < sb.length && LatexRegistry.isAsciiLetter(sb[cursor])) return null
         var i = cursor - 1
-        while (i >= 0 && isAsciiLetter(sb[i])) {
+        while (i >= 0 && LatexRegistry.isAsciiLetter(sb[i])) {
             i--
         }
         if (i < 0 || sb[i] != '\\') return null
@@ -244,8 +244,8 @@ class LatexBuffer(
     fun matchingBracketPair(): Pair<Int, Int>? {
         if (sb.isEmpty()) return null
         val candidate = when {
-            cursor > 0 && isBracket(sb[cursor - 1]) && !isEscaped(cursor - 1) -> cursor - 1
-            cursor < sb.length && isBracket(sb[cursor]) && !isEscaped(cursor) -> cursor
+            cursor > 0 && isBracket(sb[cursor - 1]) && !LatexRegistry.isEscaped(sb, cursor - 1) -> cursor - 1
+            cursor < sb.length && isBracket(sb[cursor]) && !LatexRegistry.isEscaped(sb, cursor) -> cursor
             else -> return null
         }
         val ch = sb[candidate]
@@ -265,7 +265,7 @@ class LatexBuffer(
     private fun findForwardMatch(start: Int, open: Char, close: Char): Int {
         var depth = 0
         for (i in start until sb.length) {
-            if (isEscaped(i)) continue
+            if (LatexRegistry.isEscaped(sb, i)) continue
             when (sb[i]) {
                 open -> depth++
                 close -> {
@@ -280,7 +280,7 @@ class LatexBuffer(
     private fun findBackwardMatch(start: Int, open: Char, close: Char): Int {
         var depth = 0
         for (i in start downTo 0) {
-            if (isEscaped(i)) continue
+            if (LatexRegistry.isEscaped(sb, i)) continue
             when (sb[i]) {
                 close -> depth++
                 open -> {
@@ -290,16 +290,6 @@ class LatexBuffer(
             }
         }
         return -1
-    }
-
-    private fun isEscaped(index: Int): Boolean {
-        var backslashes = 0
-        var k = index - 1
-        while (k >= 0 && sb[k] == '\\') {
-            backslashes++
-            k--
-        }
-        return backslashes % 2 == 1
     }
 
     fun undo(): Boolean {
@@ -376,7 +366,7 @@ class LatexBuffer(
         if (!isEmptyPair) return false
         if (cursor - 2 < 0) return true
         val before = sb[cursor - 2]
-        return !isEscaped(cursor - 1) && !isAsciiLetter(before) &&
+        return !LatexRegistry.isEscaped(sb, cursor - 1) && !LatexRegistry.isAsciiLetter(before) &&
             before != '^' && before != '_' && before != '}' && before != ']'
     }
 
@@ -384,8 +374,6 @@ class LatexBuffer(
 
     private fun isBracket(c: Char): Boolean =
         c == '{' || c == '}' || c == '(' || c == ')' || c == '[' || c == ']'
-
-    private fun isAsciiLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z'
 
     companion object {
         const val CURSOR_MARKER = "\u258F" // ▏

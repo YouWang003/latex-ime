@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Handler
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -36,6 +37,8 @@ internal class FormulaExportCapturer(
     )
 
     private data class PendingExport(
+        val requestId: Long,
+        val deadlineUptimeMs: Long,
         val rawTex: String,
         val scale: Float,
         val callback: (Bitmap?) -> Unit
@@ -46,10 +49,22 @@ internal class FormulaExportCapturer(
         internal const val MAX_EXPORT_PIXELS = 6_000_000L
 
         private const val MAX_CAPTURE_ATTEMPTS = 4
-        private const val CAPTURE_FIRST_DELAY_MS = 380L
+        private const val CAPTURE_FIRST_DELAY_MS = 260L
+        private const val CAPTURE_POST_REFIT_DELAY_MS = 80L
         private const val CAPTURE_RETRY_MS = 260L
         private const val EXPORT_MEASURE_DELAY_MS = 140L
         private const val EXPORT_READY_TIMEOUT_MS = 4000L
+        private const val EXPORT_TOTAL_TIMEOUT_MS = 5000L
+
+        internal fun computeRemainingTimeoutMs(
+            deadlineUptimeMs: Long,
+            nowUptimeMs: Long,
+            maxDelayMs: Long = EXPORT_TOTAL_TIMEOUT_MS
+        ): Long {
+            val remaining = deadlineUptimeMs - nowUptimeMs
+            if (remaining <= 0L) return 0L
+            return min(remaining, maxDelayMs)
+        }
 
         private val MEASURE_W_REGEX = Regex(""""w"\s*:\s*(-?[0-9]+(?:\.[0-9]+)?)""")
         private val MEASURE_H_REGEX = Regex(""""h"\s*:\s*(-?[0-9]+(?:\.[0-9]+)?)""")
@@ -117,12 +132,19 @@ internal class FormulaExportCapturer(
 
     private var pendingExport: PendingExport? = null
     private var activeCallback: ((Bitmap?) -> Unit)? = null
+    private var activeRestoreLayout: (() -> Unit)? = null
     private var activeFallbackBitmap: Bitmap? = null
-    private var exportReadyTimeoutRunnable: Runnable? = null
+    private var exportTimeoutRunnable: Runnable? = null
     private var captureRunnable: Runnable? = null
+    private var nextRequestId: Long = 0L
+    private var activeRequestId: Long = 0L
 
     val isBusy: Boolean
         get() = isCapturing
+
+    private fun isRequestActive(requestId: Long, wv: WebView? = null): Boolean =
+        !destroyed && isCapturing && activeRequestId == requestId &&
+            (wv == null || wv === exportWebView)
 
     fun setDisplayMode(enabled: Boolean) {
         if (displayMode == enabled) return
@@ -144,13 +166,17 @@ internal class FormulaExportCapturer(
             return true
         }
         isCapturing = true
+        val requestId = ++nextRequestId
+        activeRequestId = requestId
+        val deadlineUptimeMs = SystemClock.uptimeMillis() + EXPORT_TOTAL_TIMEOUT_MS
         val exportWv = ensureExportWebView()
         if (!exportReady) {
-            pendingExport = PendingExport(rawTex, scale, callback)
-            scheduleReadyTimeout()
+            pendingExport = PendingExport(requestId, deadlineUptimeMs, rawTex, scale, callback)
+            activeCallback = callback
+            scheduleExportTimeout(requestId, deadlineUptimeMs, EXPORT_READY_TIMEOUT_MS)
             return true
         }
-        captureInternal(exportWv, rawTex, scale, callback)
+        captureInternal(exportWv, requestId, deadlineUptimeMs, rawTex, scale, callback)
         return true
     }
 
@@ -227,22 +253,33 @@ internal class FormulaExportCapturer(
         return wv
     }
 
-    private fun scheduleReadyTimeout() {
-        exportReadyTimeoutRunnable?.let { handler.removeCallbacks(it) }
-        val timeout = Runnable {
-            exportReadyTimeoutRunnable = null
-            if (destroyed) return@Runnable
-            failActiveCapture()
+    private fun scheduleExportTimeout(
+        requestId: Long,
+        deadlineUptimeMs: Long,
+        maxDelayMs: Long = EXPORT_TOTAL_TIMEOUT_MS
+    ): Boolean {
+        exportTimeoutRunnable?.let { handler.removeCallbacks(it) }
+        exportTimeoutRunnable = null
+        val delayMs = computeRemainingTimeoutMs(deadlineUptimeMs, SystemClock.uptimeMillis(), maxDelayMs)
+        if (delayMs <= 0L) {
+            failActiveCapture(requestId)
+            return false
         }
-        exportReadyTimeoutRunnable = timeout
-        handler.postDelayed(timeout, EXPORT_READY_TIMEOUT_MS)
+        val timeout = Runnable {
+            if (!isRequestActive(requestId)) return@Runnable
+            exportTimeoutRunnable = null
+            failActiveCapture(requestId)
+        }
+        exportTimeoutRunnable = timeout
+        handler.postDelayed(timeout, delayMs)
+        return true
     }
 
     private fun markExportReady(wv: WebView) {
         if (destroyed || wv !== exportWebView) return
         exportReady = true
-        exportReadyTimeoutRunnable?.let { handler.removeCallbacks(it) }
-        exportReadyTimeoutRunnable = null
+        exportTimeoutRunnable?.let { handler.removeCallbacks(it) }
+        exportTimeoutRunnable = null
         KatexWebViewHelper.applyThemeColors(
             wv,
             KatexWebViewHelper.EXPORT_INK_COLOR,
@@ -252,24 +289,29 @@ internal class FormulaExportCapturer(
         KatexWebViewHelper.applyDisplayMode(wv, displayMode)
         val pending = pendingExport ?: return
         pendingExport = null
-        captureInternal(wv, pending.rawTex, pending.scale, pending.callback)
+        if (!isRequestActive(pending.requestId, wv)) return
+        captureInternal(wv, pending.requestId, pending.deadlineUptimeMs, pending.rawTex, pending.scale, pending.callback)
     }
 
     private fun captureInternal(
         exportWv: WebView,
+        requestId: Long,
+        deadlineUptimeMs: Long,
         rawTex: String,
         scale: Float,
         callback: (Bitmap?) -> Unit
     ) {
+        if (!isRequestActive(requestId, exportWv)) {
+            return
+        }
         activeCallback = callback
-        if (destroyed || exportWv !== exportWebView) {
-            failActiveCapture()
+        if (!scheduleExportTimeout(requestId, deadlineUptimeMs)) {
             return
         }
         val baseW = exportWv.width.takeIf { it > 0 } ?: exportHost.width
         val baseH = exportWv.height.takeIf { it > 0 } ?: exportHost.height
         if (baseW <= 0 || baseH <= 0) {
-            failActiveCapture()
+            failActiveCapture(requestId)
             return
         }
 
@@ -286,30 +328,16 @@ internal class FormulaExportCapturer(
             isDark = false
         )
         KatexWebViewHelper.applyDisplayMode(exportWv, displayMode)
-        KatexWebViewHelper.eval(
-            exportWv,
-            "(function(){try{" +
-                "window.setExportMode && window.setExportMode(true);" +
-                "window.setExportFontSize && window.setExportFontSize($exportFontPx);" +
-                "window.render && window.render($rawQuoted, $rawQuoted);" +
-                "}catch(e){}})()"
-        )
 
         val measureTask = Runnable {
+            if (!isRequestActive(requestId, exportWv)) return@Runnable
             captureRunnable = null
-            if (destroyed || exportWv !== exportWebView) {
-                failActiveCapture()
-                return@Runnable
-            }
             val density = context.resources.displayMetrics.density
             try {
                 exportWv.evaluateJavascript(
                     "(function(){return window.__measureExportBox ? window.__measureExportBox() : '';})()"
                 ) { rawJson ->
-                    if (destroyed || exportWv !== exportWebView) {
-                        failActiveCapture()
-                        return@evaluateJavascript
-                    }
+                    if (!isRequestActive(requestId, exportWv)) return@evaluateJavascript
                     val sizing = computeExportSizing(rawJson, baseW, baseH, exportFontPx, density)
                     if (sizing.adjustedFontPx < exportFontPx - 0.5f) {
                         KatexWebViewHelper.eval(
@@ -320,6 +348,7 @@ internal class FormulaExportCapturer(
                     // 放大前先对纯净导出 WebView 抓基准兜底图，避免放大失败时从带光标的预览 WebView 截屏穿帮
                     val pureFallback = captureNonUniformBitmap(exportWv, exportWv.width, exportWv.height)
                     beginEnlargeAndCapture(
+                        requestId = requestId,
                         view = exportWv,
                         targetW = sizing.targetW,
                         targetH = sizing.targetH,
@@ -327,8 +356,10 @@ internal class FormulaExportCapturer(
                     )
                 }
             } catch (_: Throwable) {
+                if (!isRequestActive(requestId, exportWv)) return@Runnable
                 val pureFallback = captureNonUniformBitmap(exportWv, exportWv.width, exportWv.height)
                 beginEnlargeAndCapture(
+                    requestId = requestId,
                     view = exportWv,
                     targetW = baseW,
                     targetH = baseH,
@@ -336,19 +367,38 @@ internal class FormulaExportCapturer(
                 )
             }
         }
-        captureRunnable = measureTask
-        handler.postDelayed(measureTask, EXPORT_MEASURE_DELAY_MS)
+        try {
+            exportWv.evaluateJavascript(
+                "(function(){try{" +
+                    "window.setExportMode && window.setExportMode(true);" +
+                    "window.setExportFontSize && window.setExportFontSize($exportFontPx);" +
+                    "return window.render ? window.render($rawQuoted, $rawQuoted) : 'not_ready';" +
+                    "}catch(e){return 'err';}})()"
+            ) { rawStatus ->
+                if (!isRequestActive(requestId, exportWv)) {
+                    return@evaluateJavascript
+                }
+                if (rawStatus?.trim()?.trim('"') != "ok") {
+                    failActiveCapture(requestId)
+                    return@evaluateJavascript
+                }
+                captureRunnable = measureTask
+                handler.postDelayed(measureTask, EXPORT_MEASURE_DELAY_MS)
+            }
+        } catch (_: Throwable) {
+            failActiveCapture(requestId)
+        }
     }
 
     private fun beginEnlargeAndCapture(
+        requestId: Long,
         view: WebView,
         targetW: Int,
         targetH: Int,
         pureFallback: Bitmap?
     ) {
-        if (destroyed || view !== exportWebView) {
+        if (!isRequestActive(requestId, view)) {
             recycleSafely(pureFallback)
-            failActiveCapture()
             return
         }
         if (activeFallbackBitmap !== pureFallback) {
@@ -361,21 +411,35 @@ internal class FormulaExportCapturer(
         fun restoreViewLayout() {
             if (restored) return
             restored = true
-            isCapturing = false
+            if (activeRequestId == requestId) {
+                activeRestoreLayout = null
+                cancelScheduledRunnables()
+                isCapturing = false
+            }
             if (!destroyed && view === exportWebView) {
                 view.layoutParams = oldLp
                 view.visibility = View.INVISIBLE
                 view.requestLayout()
             }
         }
+        activeRestoreLayout = ::restoreViewLayout
 
         fun finishWith(result: Bitmap?) {
+            if (activeRequestId != requestId) {
+                recycleSafely(result)
+                return
+            }
+            activeRequestId = 0L
             val cb = activeCallback
             activeCallback = null
             cb?.invoke(result)
         }
 
         fun emitFallback() {
+            if (!isRequestActive(requestId, view)) {
+                restoreViewLayout()
+                return
+            }
             val rawFallback = activeFallbackBitmap
             activeFallbackBitmap = null
             restoreViewLayout()
@@ -411,34 +475,49 @@ internal class FormulaExportCapturer(
         view.requestLayout()
 
         fun attempt(index: Int) {
+            if (restored || !isRequestActive(requestId, view)) return
             captureRunnable = null
-            if (restored) {
-                recycleActiveFallback()
-                return
+            fun scheduleRetryOrFallback() {
+                if (restored || !isRequestActive(requestId, view)) return
+                if (index + 1 >= MAX_CAPTURE_ATTEMPTS) {
+                    emitFallback()
+                    return
+                }
+                val next = Runnable { attempt(index + 1) }
+                captureRunnable = next
+                handler.postDelayed(next, CAPTURE_RETRY_MS)
             }
-            if (destroyed || view !== exportWebView) {
-                recycleActiveFallback()
-                restoreViewLayout()
-                finishWith(null)
-                return
+            try {
+                view.evaluateJavascript(
+                    "(function(){try{if(!window.__refit) return 'not_ready'; window.__refit(); return 'ok';}catch(e){return 'err';}})()"
+                ) { refitRes ->
+                    if (restored || !isRequestActive(requestId, view)) {
+                        return@evaluateJavascript
+                    }
+                    if (refitRes?.trim()?.trim('"') != "ok") {
+                        scheduleRetryOrFallback()
+                        return@evaluateJavascript
+                    }
+                    view.invalidate()
+                    val captureTask = Runnable {
+                        if (restored || !isRequestActive(requestId, view)) return@Runnable
+                        captureRunnable = null
+                        val bmp = drawExportBitmap(view, targetW, targetH)
+                        if (bmp != null && !isUniform(bmp)) {
+                            recycleActiveFallback()
+                            restoreViewLayout()
+                            finishWith(bmp)
+                            return@Runnable
+                        }
+                        recycleSafely(bmp)
+                        scheduleRetryOrFallback()
+                    }
+                    captureRunnable = captureTask
+                    handler.postDelayed(captureTask, CAPTURE_POST_REFIT_DELAY_MS)
+                }
+            } catch (_: Throwable) {
+                scheduleRetryOrFallback()
             }
-            KatexWebViewHelper.eval(view, "(function(){try{window.__refit && window.__refit();}catch(e){}})()")
-            view.invalidate()
-            val bmp = drawExportBitmap(view, targetW, targetH)
-            if (bmp != null && !isUniform(bmp)) {
-                recycleActiveFallback()
-                restoreViewLayout()
-                finishWith(bmp)
-                return
-            }
-            recycleSafely(bmp)
-            if (index + 1 >= MAX_CAPTURE_ATTEMPTS) {
-                emitFallback()
-                return
-            }
-            val next = Runnable { attempt(index + 1) }
-            captureRunnable = next
-            handler.postDelayed(next, CAPTURE_RETRY_MS)
         }
 
         val first = Runnable { attempt(0) }
@@ -446,12 +525,21 @@ internal class FormulaExportCapturer(
         handler.postDelayed(first, CAPTURE_FIRST_DELAY_MS)
     }
 
-    private fun failActiveCapture() {
+    private fun failActiveCapture(expectedRequestId: Long? = null) {
+        if (expectedRequestId != null && activeRequestId != expectedRequestId) return
+        val restore = activeRestoreLayout
+        activeRestoreLayout = null
         val pending = pendingExport
         pendingExport = null
         val cb = activeCallback
         activeCallback = null
+        cancelScheduledRunnables()
         recycleActiveFallback()
+        restore?.invoke()
+        if (restore == null && !destroyed) {
+            exportWebView?.visibility = View.INVISIBLE
+        }
+        activeRequestId = 0L
         isCapturing = false
         pending?.callback?.invoke(null)
         if (cb != null && cb !== pending?.callback) {
@@ -465,8 +553,8 @@ internal class FormulaExportCapturer(
     }
 
     private fun cancelScheduledRunnables() {
-        exportReadyTimeoutRunnable?.let { handler.removeCallbacks(it) }
-        exportReadyTimeoutRunnable = null
+        exportTimeoutRunnable?.let { handler.removeCallbacks(it) }
+        exportTimeoutRunnable = null
         captureRunnable?.let { handler.removeCallbacks(it) }
         captureRunnable = null
     }

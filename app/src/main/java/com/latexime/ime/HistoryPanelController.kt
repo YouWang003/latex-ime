@@ -1,7 +1,6 @@
 package com.latexime.ime
 
 import android.content.Context
-import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -26,11 +25,6 @@ class HistoryPanelController(
     private val onHaptic: () -> Unit,
     private val onFormulaPicked: (String) -> Unit
 ) {
-
-    companion object {
-        private val TYPEFACE_MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        private val TYPEFACE_NORMAL: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    }
 
     var showFavoritesOnly: Boolean = false
         private set
@@ -219,7 +213,7 @@ class HistoryPanelController(
     private fun styleFilterTab(tab: TextView, active: Boolean) {
         tab.setBackgroundResource(if (active) R.drawable.bg_tab_active else R.drawable.bg_tab)
         tab.setTextColor(color(if (active) R.color.tab_active_text else R.color.tab_text))
-        tab.typeface = if (active) TYPEFACE_MEDIUM else TYPEFACE_NORMAL
+        tab.typeface = if (active) UiHelpers.TYPEFACE_MEDIUM else UiHelpers.TYPEFACE_NORMAL
     }
 
     private fun color(id: Int): Int = context.resources.getColor(id, context.theme)

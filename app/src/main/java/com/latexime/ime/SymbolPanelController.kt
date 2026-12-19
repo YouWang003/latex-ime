@@ -3,7 +3,6 @@ package com.latexime.ime
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -36,11 +35,6 @@ class SymbolPanelController(
     private val onSymbolSelected: (SymbolKey) -> Unit,
     private val onSymbolLongPressed: ((SymbolKey) -> Boolean)? = null
 ) {
-
-    companion object {
-        private val TYPEFACE_MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        private val TYPEFACE_NORMAL: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    }
 
     var selectedCategory: Int = 0
         private set
@@ -141,7 +135,7 @@ class SymbolPanelController(
             val active = i == selectedCategory
             tab.setBackgroundResource(if (active) R.drawable.bg_chip else R.drawable.bg_tab)
             tab.setTextColor(color(if (active) R.color.chip_text else R.color.tab_text))
-            tab.typeface = if (active) TYPEFACE_MEDIUM else TYPEFACE_NORMAL
+            tab.typeface = if (active) UiHelpers.TYPEFACE_MEDIUM else UiHelpers.TYPEFACE_NORMAL
         }
     }
 

@@ -72,9 +72,8 @@
             color: inherit;
         }
 
-        .katex-error {
-            color: #C0392B !important;
-            font-family: KaTeX_Typewriter, ui-monospace, monospace;
+        .katex-display {
+            margin: 0 !important;
         }
 
         #out.is-stale {
@@ -153,34 +152,28 @@
         }
 
         /* 空槽占位框与激活态空槽 */
-        .ime-slot {
-            display: inline-flex !important;
-            align-items: center;
-            justify-content: center;
-            min-width: 0.54em;
-            min-height: 0.78em;
+        .ime-slot,
+        .ime-slot-active {
+            display: inline-block !important;
+            min-width: 0.70em;
+            height: 0.74em;
+            line-height: 0.74em !important;
             padding: 0 0.06em;
-            margin: 1px 0.04em;
-            border: 1.4px dashed var(--slot-border);
-            border-radius: 3px;
-            background-color: var(--slot-bg);
+            margin: 0 0.04em;
+            border-radius: 3.5px;
             box-sizing: border-box;
-            vertical-align: middle;
+            overflow: hidden;
+            vertical-align: baseline !important;
+        }
+
+        .ime-slot {
+            border: 1.4px dashed var(--slot-border);
+            background-color: var(--slot-bg);
         }
 
         .ime-slot-active {
-            display: inline-flex !important;
-            align-items: center;
-            justify-content: center;
-            min-width: 0.54em;
-            min-height: 0.78em;
-            padding: 0 0.06em;
-            margin: 1px 0.04em;
             border: 1.5px solid var(--caret-color);
-            border-radius: 3px;
             background-color: var(--slot-active-bg);
-            box-sizing: border-box;
-            vertical-align: middle;
         }
     </style>
 </head>
@@ -206,6 +199,8 @@
             var exportMode = location.search.indexOf('export=1') >= 0;
             var exportFontPx = 52;
             var hasValidRender = false;
+            var lastValidRaw = '';
+            var lastPendingHint = '';
             var needsRefit = false;
             var currentSeq = 0;
 
@@ -265,11 +260,10 @@
                 );
             }
 
-            function renderKatex(tex, strictErrors) {
+            function renderKatex(tex) {
                 var html = katex.renderToString(tex, {
                     displayMode: displayMode,
-                    throwOnError: !!strictErrors,
-                    errorColor: '#C0392B',
+                    throwOnError: true,
                     strict: 'ignore',
                     trust: trustHtmlMacros,
                     maxSize: 40,
@@ -285,16 +279,40 @@
                 return !!out.querySelector('.ime-slot, .ime-slot-active, svg');
             }
 
+            function isInsertionSuperset(base, current) {
+                if (!base || !base.trim().length || !current || current.length <= base.length) {
+                    return false;
+                }
+                var prefix = 0;
+                while (prefix < base.length && base.charCodeAt(prefix) === current.charCodeAt(prefix)) {
+                    prefix++;
+                }
+                var suffix = 0;
+                var maxSuffix = base.length - prefix;
+                while (suffix < maxSuffix &&
+                    base.charCodeAt(base.length - 1 - suffix) === current.charCodeAt(current.length - 1 - suffix)) {
+                    suffix++;
+                }
+                return (prefix + suffix) === base.length;
+            }
+
             /**
              * 计算当前渲染内容的真实视觉包围盒尺寸（含斜体出格与上下标）。
              */
-            function measureRenderedContent() {
+            function measureRenderedContent(exactSpanScan) {
                 var outRect = out.getBoundingClientRect();
                 var katexHtml = out.querySelector('.katex-html');
                 if (!katexHtml) {
                     return {
                         w: Math.max(1, Math.ceil(out.scrollWidth || outRect.width || 1)),
                         h: Math.max(1, Math.ceil(out.scrollHeight || outRect.height || 1))
+                    };
+                }
+                if (!exactSpanScan) {
+                    var kRect = katexHtml.getBoundingClientRect();
+                    return {
+                        w: Math.max(1, Math.ceil(Math.max(out.scrollWidth, outRect.width, kRect.width))),
+                        h: Math.max(1, Math.ceil(Math.max(out.scrollHeight, outRect.height, kRect.height)))
                     };
                 }
                 var minL = outRect.left;
@@ -331,7 +349,7 @@
                     out.style.marginLeft = '0px';
                     var availWE = Math.max(1, window.innerWidth);
                     var availHE = Math.max(1, window.innerHeight);
-                    var boxE = measureRenderedContent();
+                    var boxE = measureRenderedContent(true);
                     out.style.marginTop = Math.max(0, Math.floor((availHE - boxE.h) / 2)) + 'px';
                     out.style.marginLeft = Math.max(0, Math.floor((availWE - boxE.w) / 2)) + 'px';
                     wrap.scrollLeft = 0;
@@ -351,7 +369,7 @@
                     out.style.marginTop = '0px';
                     out.style.marginLeft = '0px';
                     var availHP = Math.max(1, window.innerHeight - 8);
-                    var boxP = measureRenderedContent();
+                    var boxP = measureRenderedContent(false);
                     out.style.marginTop = Math.max(2, Math.floor((availHP - boxP.h) / 2)) + 'px';
                     caretOverlay.style.display = 'none';
                     return;
@@ -363,7 +381,7 @@
 
                 var availW = Math.max(1, window.innerWidth - 8);
                 var availH = Math.max(1, window.innerHeight - 8);
-                var baseBox = measureRenderedContent();
+                var baseBox = measureRenderedContent(false);
 
                 var sW = availW / baseBox.w;
                 var sH = availH / baseBox.h;
@@ -392,17 +410,15 @@
              * 将独立覆盖层光标对齐到零宽高锚点 #ime-caret-anchor。
              */
             function positionCaretOverlay(shouldScroll) {
-                if (exportMode || !currentRaw.length) {
+                if (exportMode || !currentRaw.length ||
+                    out.classList.contains('is-stale') ||
+                    out.classList.contains('is-pending')) {
                     caretOverlay.style.display = 'none';
                     return;
                 }
                 var anchor = document.getElementById('ime-caret-anchor');
                 if (!anchor) {
                     caretOverlay.style.display = 'none';
-                    if (shouldScroll) {
-                        wrap.scrollLeft = 0;
-                        wrap.scrollTop = 0;
-                    }
                     return;
                 }
 
@@ -428,7 +444,7 @@
                 var slotParent = anchor.closest('.ime-slot-active');
                 if (slotParent) {
                     var slotRect = slotParent.getBoundingClientRect();
-                    caretH = Math.max(10, Math.min(slotRect.height * 0.72, caretH));
+                    caretH = Math.max(6, Math.min(slotRect.height * 0.72, caretH));
                     xInWrap = slotRect.left + slotRect.width / 2 - wrapRect.left + wrap.scrollLeft - 1;
                     topInWrap = slotRect.top + (slotRect.height - caretH) / 2 - wrapRect.top + wrap.scrollTop;
                 } else {
@@ -472,6 +488,9 @@
                 currentPreview = (previewTex !== undefined && previewTex !== null)
                     ? previewTex
                     : currentRaw;
+                if (pendingHint) {
+                    lastPendingHint = pendingHint;
+                }
                 if (typeof seq === 'number') {
                     currentSeq = seq;
                 }
@@ -489,6 +508,8 @@
                     out.classList.remove('is-stale');
                     out.classList.remove('is-pending');
                     hasValidRender = false;
+                    lastValidRaw = '';
+                    lastPendingHint = '';
                     hideBadge();
                     caretOverlay.style.display = 'none';
                     caretOverlay.style.opacity = '';
@@ -504,18 +525,19 @@
                     out.classList.remove('is-pending');
                     hideBadge();
                     try {
-                        renderKatex(currentRaw, false);
-                    } catch (e) {
-                        out.textContent = String(e && e.message ? e.message : e);
+                        renderKatex(currentRaw);
+                        refit(false);
+                        return 'ok';
+                    } catch (_exportErr) {
+                        out.innerHTML = '';
+                        return 'invalid_tex';
                     }
-                    refit(false);
-                    return 'ok';
                 }
 
                 var rendered = false;
                 if (currentPreview && currentPreview.length) {
                     try {
-                        renderKatex(currentPreview, true);
+                        renderKatex(currentPreview);
                         rendered = true;
                     } catch (_ignored) {
                         rendered = false;
@@ -523,7 +545,7 @@
                 }
                 if (!rendered) {
                     try {
-                        renderKatex(currentRaw, true);
+                        renderKatex(currentRaw);
                         rendered = true;
                     } catch (_ignoredRaw) {
                         rendered = false;
@@ -532,6 +554,8 @@
 
                 if (rendered) {
                     hasValidRender = true;
+                    lastValidRaw = currentRaw;
+                    lastPendingHint = '';
                     out.classList.remove('is-stale');
                     out.classList.remove('is-pending');
                     caretOverlay.style.opacity = '';
@@ -541,19 +565,20 @@
                     return 'ok';
                 }
 
-                var badgeText = pendingHint || '…';
+                var badgeText = pendingHint || lastPendingHint || '…';
                 showBadge(badgeText);
 
-                if (hasVisibleValidContent()) {
+                if (hasVisibleValidContent() && isInsertionSuperset(lastValidRaw, currentRaw)) {
                     out.classList.remove('is-pending');
                     out.classList.add('is-stale');
-                    if (caretOverlay.style.display === 'block') {
-                        caretOverlay.style.opacity = '0.35';
-                    }
+                    caretOverlay.style.display = 'none';
+                    caretOverlay.style.opacity = '';
                     notifyFrameUpdated(seq);
                     return 'held';
                 }
 
+                hasValidRender = false;
+                lastValidRaw = '';
                 out.innerHTML = '';
                 out.classList.remove('is-stale');
                 out.classList.add('is-pending');
@@ -562,6 +587,7 @@
                 span.textContent = currentRaw;
                 out.appendChild(span);
                 caretOverlay.style.display = 'none';
+                caretOverlay.style.opacity = '';
                 refit(false);
                 notifyFrameUpdated(seq);
                 return 'pending';
@@ -613,7 +639,7 @@
                 var next = !!flag;
                 if (displayMode === next) return;
                 displayMode = next;
-                render(currentRaw, currentPreview);
+                render(currentRaw, currentPreview, lastPendingHint);
             }
 
             function setExportFontSize(px) {
@@ -635,14 +661,14 @@
                 } else {
                     document.body.classList.remove('export-mode');
                 }
-                render(currentRaw, currentPreview);
+                render(currentRaw, currentPreview, lastPendingHint);
             }
 
             function measureExportBox() {
                 out.style.fontSize = exportFontPx.toFixed(2) + 'px';
                 out.style.marginTop = '0px';
                 out.style.marginLeft = '0px';
-                var box = measureRenderedContent();
+                var box = measureRenderedContent(true);
                 // 叠加斜体出格与安全余量（padding 已含 32/26，再补 24px 防止任何边角裁切）
                 return JSON.stringify({
                     w: Math.ceil(box.w + 24),
@@ -651,7 +677,10 @@
             }
 
             function pickCursorAt(clientX, clientY) {
-                if (exportMode || !currentRaw.length) return;
+                if (exportMode || !currentRaw.length ||
+                    out.classList.contains('is-stale') ||
+                    out.classList.contains('is-pending')
+                ) return;
                 var nodes = out.querySelectorAll('[data-pos], [data-s]');
                 if (!nodes || !nodes.length) return;
 
@@ -754,6 +783,8 @@
                     out.classList.remove('is-stale');
                     out.classList.remove('is-pending');
                     hasValidRender = false;
+                    lastValidRaw = '';
+                    lastPendingHint = '';
                     hideBadge();
                     caretOverlay.style.display = 'none';
                     caretOverlay.style.opacity = '';
